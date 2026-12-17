@@ -64,3 +64,7 @@ La documentación vive en una rama separada basada en ae461c0. Con Node 24.22.2 
 3. **Alertas y WAF.** Verificar destinatarios y recepción de una prueba controlada. Contrastar filtros de producción/previews e Issues sin inducir fallos públicos. Si se plantea corregir Bingbot, presentar la evidencia del dashboard y la expresión mínima antes de autorizar la edición.
 
 **Conclusión.** E1-A y E1-B están completadas. TLS y HSTS inicial están verificados. DNSSEC se inició y su propagación queda como pendiente técnico hasta validar DS/DNSKEY/AD; actuar si excede la ventana de Cloudflare Registrar o afecta resolución. El acceso autenticado y los aliases pendientes son una condición real antes de **modificar routing** en Bloque 2: hace falta demostrar que el catálogo y los recursos privados siguen protegidos en el camino alternativo. La comprobación de facturación, revisión de roles, recepción de avisos, análisis Bingbot y siguientes incrementos HSTS no impiden abrir el Bloque 2 para trabajo local de aplicación y cabeceras si se acepta el estado documentado. No se inició Bloque 2 ni se cambió run_worker_first.
+
+**Actualización del PR #36.** El rate limiting de envíos y el monitor HTTP
+429 se activaron y se verificaron por API. DNSSEC permanece en seguimiento.
+Ver [cierre operativo](closure.md#cierre-operativo-del-pr-36).

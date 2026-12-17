@@ -5,6 +5,16 @@ y versiones [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.0.2] - 2026-12-17
+
+### Seguridad
+
+- Rate limiting provisional de edge para los tres endpoints de envío y alerta
+  nativa para HTTP 429 en el apex.
+- Procedimiento de contención, rollback y seguimiento de cuota. Producción
+  conserva un solo Worker, Worker-first global y la política de caché vigente.
+  El routing selectivo queda aplazado.
+
 ## [1.0.1] - 2026-12-17
 
 ### Seguridad

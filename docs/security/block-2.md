@@ -53,3 +53,8 @@ La semana del 10–17 dic tuvo 32.144 invocaciones, 4.592 promedio diario, pico 
 - El fixture de prueba de página estática apuntaba a Privacidad, que ya ejecutaba una escena geo. Falló con y sin CSP. Se cambió únicamente la ruta del fixture a una ficha Labs sin escena. La prueba Motion/consentimiento pasó en apertura, fallback, foco y movimiento reducido. No hubo cambios de interfaz.
 - Revisar el PR en borrador, comprobar CSP Report-Only y caché de edge en preview y decidir posteriormente si el candidato puede llegar a producción. App/routing de producción se mantiene. Antes de E6 remoto completar Access autenticado, aliases y validación de rutas equivalentes. Mantener inventario de DNSSEC, alertas y Billing en paralelo.
 - El Bloque 3 puede prepararse tras acordar los gates, cobertura de integración real y tratamiento de los pendientes. E6 productiva y enforcement CSP siguen condicionados. No se inició el Bloque 3.
+
+**Actualización del PR #36.** El ensayo adicional con una lista de rutas
+públicas mantuvo el JWT del catálogo, pero no preservó no-store en errores
+de prefijos públicos. Worker-first global se conserva en producción.
+Ver [cierre operativo](closure.md#cierre-operativo-del-pr-36).

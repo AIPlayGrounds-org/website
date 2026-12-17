@@ -29,3 +29,8 @@ Aplicar los controles según la arquitectura y registrar evidencia de código, e
 - El catálogo usa Access y validación JWT en el Worker. Las previews permanecen aisladas de formularios y analítica de producción. El routing y la CSP efectiva se deciden con evidencia en su entorno real.
 - El contrato de formularios incluye reconciliación por UUID. La aceptación de concurrencia se revisa si aparecen duplicados concurrentes o crece materialmente el volumen.
 - Mantener el inventario, la responsabilidad y la evidencia particular del proyecto en la [matriz de auditoría](audit-baseline.md), el [Bloque 1](block-1.md) y el [Bloque 2](block-2.md).
+
+Antes de promover un router selectivo, validar el primer salto bajo una
+política de Access equivalente a producción y distinguir la telemetría de
+invocación de las señales de caché. Consultar el
+[caso del PR #36](closure.md#cierre-operativo-del-pr-36).
