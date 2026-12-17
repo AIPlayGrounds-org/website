@@ -5,6 +5,12 @@ y versiones [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+### Seguridad
+
+- Candidato aislado de routing selectivo y procedimiento de contención y
+  seguimiento de cuota. La promoción depende de la validación de Access,
+  cabeceras y routing en edge.
+
 ## [1.0.1] - 2026-12-17
 
 ### Seguridad

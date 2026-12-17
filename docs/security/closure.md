@@ -41,3 +41,103 @@ El [PR #33](https://github.com/AIPlayGrounds-org/website/pull/33) contiene el ca
 La [matriz](audit-baseline.md) conserva los 46 controles y el [baseline reutilizable](reusable-security-baseline.md) reúne los procedimientos para futuros proyectos.
 
 La [matriz de transferencia a Edhutech](edhutech-transfer.md) identifica qué reutilizar, adaptar, reconstruir o mantener en este proyecto.
+
+## Traffic Abuse & Cost Protection
+
+**Baseline v1.0.1, 17 de diciembre de 2026 UTC.** Producción y previews
+ordinarias conservan Worker-first global. El candidato se genera por separado
+para el Worker existente y sólo usa flags de preview, el audience de Access de
+preview y su copia del build. No comparte bindings productivos. Las cabeceras
+de esa copia mantienen `no-store` y `noindex` también en respuestas directas.
+
+- **Routing y cache busting.** El candidato fuerza Worker en `/api`, `/api/*`,
+  `/design-system`, `/design-system/*` y `/design-system.html`. Wrangler local
+  con marcador de ejecución confirmó entrega directa de HTML, imagen, fuente,
+  CSS y JS públicos con la URL original y dos consultas distintas. Coincidieron
+  cuerpos y ETag. If-None-Match devolvió 304 sin ejecución. HTML y SVG estable
+  conservaron revalidación y los fingerprints, un año immutable. Es evidencia
+  del router local. La clave efectiva del CDN queda fuera de esa medición.
+- **Aislamiento.** En local, rutas canónicas privadas y su JS denegaron con 403.
+  Una variante codificada del JS retornó 307 directo sin contenido antes del
+  403 canónico. APIs desconocidas conservaron 404 JSON, no-store y noindex.
+  Availability quedó deshabilitada. Para validar en edge, registrar cada salto
+  del alias y de la URL inmutable, en sesión anónima y autorizada y tras cierre
+  o expiración. En la preview protegida, comparar ruta, destino y cabeceras
+  con producción bajo su política equivalente. Confirmar ejecución con trazas
+  del deployment filtradas por el conjunto de solicitudes, sin capturar
+  identidad, o con instrumentación temporal sólo en la preview.
+- **404.** `404-page` se ensayó por separado. El build carece de `404.html` y
+  tanto navegación como solicitud directa siguieron ejecutando el Worker
+  para el miss público probado. Se conserva `none`. Una futura página 404
+  debe conservar el estado 404, no-store y cabeceras en la URL pedida.
+- **Cuota y gasto.** La consulta adaptativa de cuenta del 9 al 16 de diciembre
+  UTC registró 36.217 invocaciones y pico diario de 5.387. Free Website es el
+  plan de zona. Workers, consumo facturable, CPU configurada, ciclo,
+  suscripciones y Spending Policies quedan pendientes de Billing Read o
+  confirmación en Dashboard. Si se confirma Free, 100.000 solicitudes por
+  día UTC y 10 ms de CPU son los límites del plan. Sólo evaluar avisos
+  50 % y 80 % si el mecanismo representa un contador agregado diario UTC.
+  Las alertas monetarias de ciclo no representan esa cuota. Las cuatro
+  políticas existentes entregan por correo según su configuración y la API
+  devolvió 25 registros de historial. Verificar recepción, monitores y
+  una cobertura específica de 429 si el mecanismo nativo lo admite.
+- **Rate limiting.** La muestra adaptativa del 10 al 16 de diciembre UTC
+  mostró 5.980 respuestas de availability y ningún grupo de los tres paths
+  exactos de envío. Hay 404 de escáneres fuera del filtro propuesto. La
+  muestra no establece percentiles de ráfaga, legitimidad ni impacto de NAT.
+  Preparar una regla Block para el conjunto exacto de paths, con IP y
+  `cf.colo.id`, ventana y mitigación de 10 s. Mantener 30 como candidato,
+  seis veces el límite por minuto de aplicación en una ventana más corta.
+  Activar tras revisión administrativa con evidencia suficiente o durante
+  un incidente con abuso concentrado en esos paths y autorización específica.
+  Mantener Turnstile, origen, esquema y límites existentes. Availability y
+  monitores quedan fuera. Rollback por desactivación de esa única regla.
+- **DNSSEC.** OAuth devuelve pending. Ambos servidores Cloudflare publican
+  CDS y CDNSKEY. Los seis NS de .org consultados siguen sin DS. Cloudflare
+  y Google resuelven sin AD y delv devuelve unsigned answer. Mantener el
+  seguimiento del Bloque 1. Si pasa la ventana de uno a dos días, contrastar
+  DS esperado con CDS/CDNSKEY y Manage Domains, y escalar al registrador
+  conservando el firmado.
+
+### Preparar y validar el candidato
+
+Ejecutar en un checkout limpio, con los tres `PUBLIC_FORMS_*_ENABLED=false`,
+`WORKERS_CI=1`, `WORKERS_CI_BRANCH` igual a la rama de preview y sin secretos o
+variables de producción. Ejecutar `npm run ci:check` y a continuación
+`node scripts/prepare-traffic-preview.mjs selective`. El modo `404` cambia
+también el fallback, y `global` permite una comparación. El manifiesto
+generado requiere el comando `wrangler preview` del Worker existente, con
+nombre exclusivo, cuenta AI PlayGrounds, Access comprobado y
+`--ignore-base-config` para no importar bindings. Los flags de runtime salen
+de `previews.vars`. El manifiesto carece de rutas de producción.
+
+### Respuesta a incidentes y medición
+
+1. Correlacionar por hora UTC rutas, tráfico, Security Events, 429/5xx,
+   invocaciones, CPU, consumo y monitores. Distinguir 429 de plataforma,
+   aplicación y mitigación de edge.
+2. Aplicar la medida autorizada de menor alcance. Usar Block para abuso
+   identificado en APIs y Managed Challenge en navegación HTML afectada.
+   Reservar Under Attack Mode para ataques activos que superen las medidas
+   acotadas. Registrar responsable y hora de reevaluación.
+3. Verificar navegación legítima, availability y Access con solicitudes
+   acotadas. Retirar reglas temporales cuando se normalicen tráfico y
+   monitores, y verificar nuevamente.
+4. Antes y después de cualquier promoción, comparar siete días UTC
+   equivalentes. Registrar invocaciones, entrega directa, APIs, 404, 429,
+   CPU, disponibilidad, WAF, errores y cargos cuando Billing esté disponible.
+   Usar trazas controladas para atribución de routing. El 71 % anterior sigue
+   siendo una estimación. Ante regresión, restaurar la versión estable y
+   revertir por PR el array a `true`. Verificar Access, aliases y cabeceras.
+
+El tutorial de midudev usa rate limiting de 10/10 s y TTL de dos horas con
+Ignore Query String en ejemplos de CDN. Aquí el umbral se dimensiona para
+tres formularios y NAT, y Static Assets sirve archivos públicos sin cómputo
+en el candidato. Workers Cache, disponible desde julio de 2026, contabiliza
+peticiones incluso en hits y se omite. Los límites monetarios de noviembre
+de 2026 se evalúan sin bloqueo. No se inspeccionó la transcripción completa.
+Referencias: [tutorial](https://www.youtube.com/watch?v=I2mv4456l74),
+[routing selectivo](https://developers.cloudflare.com/changelog/post/2025-06-17-advanced-routing/),
+[rate limiting](https://developers.cloudflare.com/waf/rate-limiting-rules/),
+[Workers Cache](https://blog.cloudflare.com/workers-cache/) y
+[Spending Limits](https://developers.cloudflare.com/changelog/post/2026-11-13-spend-management/).
