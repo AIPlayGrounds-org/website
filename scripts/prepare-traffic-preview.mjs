@@ -5,6 +5,15 @@ const mode = process.argv[2] ?? 'selective';
 if (!['global', 'selective', '404'].includes(mode)) {
   throw new Error('Modo esperado: global, selective o 404');
 }
+if (
+  process.env.WORKERS_CI !== '1' ||
+  !process.env.WORKERS_CI_BRANCH ||
+  process.env.WORKERS_CI_BRANCH === 'main'
+) {
+  throw new Error('Usa el entorno de build aislado de una rama de preview');
+}
+await import('./check-preview-isolation.mjs');
+
 const source = await readFile('wrangler.jsonc', 'utf8');
 const { config, error } = ts.parseConfigFileTextToJson(
   'wrangler.jsonc',
@@ -40,7 +49,7 @@ if (!headers.startsWith('/*\n')) {
 await writeFile(
   headersPath,
   headers
-    .replaceAll(/^  Cache-Control:.*$/gm, '  Cache-Control: no-store')
+    .replaceAll(/^ {2}Cache-Control:.*$/gm, '  Cache-Control: no-store')
     .replace(
       '/*\n',
       '/*\n  Cache-Control: no-store\n  X-Robots-Tag: noindex, nofollow\n',
