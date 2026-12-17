@@ -185,7 +185,8 @@ async function verifyCookieBanner(page) {
   );
   blockOpening = false;
 
-  await firstVisit('/privacidad/');
+  // Privacy now has a managed geo scene; a Labs detail has no opening scene.
+  await firstVisit('/ai-labs/eira/');
   await region.waitFor();
   const staticPage = await getEvidence();
   assert(

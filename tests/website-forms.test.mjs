@@ -511,6 +511,7 @@ test('valida origen, cuerpo, consentimiento, disponibilidad y configuración en 
       [f.request({ ...f.payload, turnstileToken: '' }), 403],
       [f.request({ ...f.payload, consent: 'true' }), 422],
       [f.request({ ...f.payload, role: 'unexpected' }), 422],
+      [f.request({ ...f.payload, submissionId: 'invalid' }), 422],
     ])
       assert.equal((await f.run(request)).status, status);
     if (form !== 'empresas')

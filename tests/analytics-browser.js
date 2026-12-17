@@ -11,6 +11,15 @@ async function verifyAnalytics(page) {
     if (!condition) throw new Error(message);
   };
   const context = page.context();
+  const cspViolations = [];
+  await context.exposeBinding('recordCspDirective', (_source, directive) => {
+    cspViolations.push(directive);
+  });
+  await context.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      window.recordCspDirective(event.effectiveDirective);
+    });
+  });
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (
@@ -105,7 +114,7 @@ async function verifyAnalytics(page) {
   page.on('framenavigated', (frame) => {
     if (frame === page.mainFrame()) navigations++;
   });
-  await page.goto(origin);
+  const initialResponse = await page.goto(origin);
   const originalDocument = await page.evaluate(() => performance.timeOrigin);
   await banner.getByRole('button', { name: 'Aceptar todo' }).waitFor();
   check(!(await launcher.isVisible()), 'Launcher hidden before a decision');
@@ -394,5 +403,11 @@ async function verifyAnalytics(page) {
   );
   await firstAccept.close();
   await context.clearCookies();
+  if (initialResponse.headers()['content-security-policy-report-only']) {
+    check(
+      cspViolations.length === 0,
+      'Unexpected CSP directives: ' + [...new Set(cspViolations)].join(', '),
+    );
+  }
   return 'Mocked provider requests, consent, privacy, exclusions and forms passed';
 }

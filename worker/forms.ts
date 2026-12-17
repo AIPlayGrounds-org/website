@@ -224,6 +224,9 @@ export async function websiteForm(
   if (!token.trim() || token.length > 2048)
     return reply(403, { error: 'verification' });
 
+  const id = String(raw.submissionId).toLowerCase();
+  if (!uuid.test(id)) return fieldError('submissionId');
+
   const ip = request.headers.get('CF-Connecting-IP');
   if (!ip) return reply(503, { error: 'unavailable' });
   let key: CryptoKey;
@@ -275,8 +278,6 @@ export async function websiteForm(
     return reply(503, { error: 'verification_unavailable' });
   }
 
-  const id = String(raw.submissionId).toLowerCase();
-  if (!uuid.test(id)) return fieldError('submissionId');
   const date = new Date().toISOString();
   const purpose =
     {
