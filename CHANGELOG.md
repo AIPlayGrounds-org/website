@@ -5,6 +5,19 @@ y versiones [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.0.1] - 2026-12-17
+
+### Seguridad
+
+- Validación temprana del UUID de formularios y cobertura de respuestas privadas
+  con JWT, noindex y no-store. La reconciliación conserva el UUID.
+- Cabeceras base y política CSP Report-Only con hashes por documento. El routing
+  global del Worker y el aislamiento de previews se conservan.
+- Caché immutable para recursos con fingerprint verificado en el build y
+  revalidación de HTML público.
+- Baseline de seguridad reutilizable, evidencia de validación y condiciones de
+  revisión para las excepciones temporales.
+
 ## [1.0.0] - 2026-12-02
 
 ### Añadido
