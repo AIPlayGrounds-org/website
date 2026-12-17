@@ -2,13 +2,13 @@
 
 ## Estado del despliegue
 
-El [PR #33](https://github.com/AIPlayGrounds-org/website/pull/33) contiene el candidato conservador del Bloque 2. Se comprobó el commit 031a9cb, estado mergeable, quality y Workers Builds satisfactorios. La autorización de integración está condicionada a verificar cabeceras y comportamiento con una sesión real de Access en la preview. El PR sigue abierto. La documentación del Bloque 1 está integrada por el PR #32.
+El [PR #33](https://github.com/AIPlayGrounds-org/website/pull/33) contiene el candidato conservador del Bloque 2. Se comprobó el commit 031a9cb, estado mergeable, quality y Workers Builds satisfactorios. La verificación autenticada de Access y cabeceras precedió al squash e058a3369ceb465729d16525442f2132bb66eb7d. La documentación del Bloque 1 está integrada por el PR #32.
 
 | Control | Evidencia disponible | Decisión |
 |---|---|---|
 | Formularios y API | Gates locales con mocks cubren UUID temprano, Turnstile, origen, límites, timeouts, RAW, fallos parciales, redacción y no-store. | Conservar reconciliación por UUID. Se acepta temporalmente la concurrencia de Sheets. Reevaluar ante duplicados concurrentes o aumento significativo de volumen. |
 | Cabeceras y CSP | Report-Only por documento en el candidato. Hashes sobre HTML final. Los flujos simulados y el control positivo se validaron en navegador local. | Mantener Report-Only. La promoción a enforcement queda en un PR independiente tras verificar dependencias, conformidad y rutas en el entorno real. |
-| Access y previews | Denegación anónima observada en la preview de #33 y catálogo público. Firma, audience, expiración y no-store del catálogo cubiertos con JWT de fixture. | La comprobación autenticada real y el inventario de aliases quedan pendientes de la sesión del operador. Capturar respuestas de documento y JS, redirecciones, noindex y caché, sin material de sesión. |
+| Access y previews | Playwright observó catálogo autorizado con HTTP 200 en producción, en la URL de versión del PR #33 y en su alias de rama. La misma ruta y un JS privado devolvieron 302 en las tres entradas sin sesión. Firma, audience y expiración se probaron con JWT de fixture. | Preview y alias entregaron no-store, noindex, CSP Report-Only y cabeceras base. El navegador cargó un JS privado con HTTP 200 en ambas entradas. La expiración de sesión real queda como comprobación de mantenimiento bajo la política vigente. |
 | Analítica y Turnstile | Los adaptadores fueron simulados. La preview aísla analítica y formularios productivos. | Validar conexiones regionales, scripts dinámicos, consentimiento y revocación con integraciones reales en un entorno autorizado. Registrar como limitación cualquier proveedor deliberadamente deshabilitado. |
 | Routing y caché | Worker-first global. El candidato local ejercitó rutas canónicas, HTML directo, assets, variantes, 404 y APIs. Hubo redirecciones de normalización que requieren observar la cadena completa en edge. | Aplazar antes de desplegar por falta de evidencia equivalente en edge. Verificar también noindex, no-store, ETag/304, fingerprints y la ausencia de contenido privado en cada salto. |
 | Consumo | 32.144 invocaciones medidas en siete días; 22.841 solicitudes potencialmente elegibles y 9.303 invocaciones modeladas. | La diferencia aproximada del 71 % es una estimación. Medir periodos comparables antes y después de cualquier cambio futuro. |
@@ -22,7 +22,7 @@ El [PR #33](https://github.com/AIPlayGrounds-org/website/pull/33) contiene el ca
 - Playwright del candidato conservador registró nueve pares visuales iguales, flujos simulados de consentimiento, navegación, analítica y formularios, y comprobaciones de movimiento reducido. El control positivo observó un evento CSP sin bloquear el script de prueba.
 - Lighthouse local en portada, carga móvil de laboratorio, obtuvo 96 en rendimiento y 100 en accesibilidad, buenas prácticas y SEO. Esta prueba no mide experiencia real ni acredita todas las páginas.
 - Smoke público por GET del 17 de diciembre. Portada, robots, sitemap y disponibilidad devolvieron 200. Disponibilidad conservó no-store y noindex. Catálogo anónimo devolvió 302 Access con no-store. El piloto HSTS 300 estuvo presente en las cinco respuestas.
-- SSL Labs inició la comprobación, con A en los primeros dos endpoints evaluados. Calificación global pendiente. Security Headers y HTTP Observatory no devolvieron una calificación verificable en este entorno, y Radar devolvió 403. Security Insights conserva las observaciones DMARC del Bloque 1. La muestra del MCP volvió a registrar 20 bloqueos del ruleset gestionado y uno de Browser Integrity Check. [SSL Labs](https://www.ssllabs.com/ssltest/analyze.html?d=aiplaygrounds.org) · [Security Headers](https://securityheaders.com/?q=aiplaygrounds.org) · [HTTP Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=aiplaygrounds.org)
+- SSL Labs completó la comprobación con A en los cuatro endpoints evaluados. Security Headers y HTTP Observatory no devolvieron una calificación verificable en este entorno, y Radar devolvió 403. Security Insights conserva las observaciones DMARC del Bloque 1. La muestra del MCP volvió a registrar 20 bloqueos del ruleset gestionado y uno de Browser Integrity Check. [SSL Labs](https://www.ssllabs.com/ssltest/analyze.html?d=aiplaygrounds.org) · [Security Headers](https://securityheaders.com/?q=aiplaygrounds.org) · [HTTP Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=aiplaygrounds.org)
 
 ## Pendientes y mantenimiento
 
@@ -39,3 +39,5 @@ El [PR #33](https://github.com/AIPlayGrounds-org/website/pull/33) contiene el ca
 4. Proponer release **1.0.1**, por endurecimiento compatible, cuando estén integrados los cambios conservadores y se compruebe el despliegue. Las notas están en el changelog bajo Sin publicar.
 
 La [matriz](audit-baseline.md) conserva los 46 controles y el [baseline reutilizable](reusable-security-baseline.md) reúne los procedimientos para futuros proyectos.
+
+La [matriz de transferencia a Edhutech](edhutech-transfer.md) identifica qué reutilizar, adaptar, reconstruir o mantener en este proyecto.
