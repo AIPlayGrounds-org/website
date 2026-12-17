@@ -72,3 +72,48 @@ test('rutas protegidas deniegan antes de consultar assets', async () => {
   }
   assert.equal(called, false);
 });
+
+test('Worker serves authorized catalogue assets with private cache policy', async (t) => {
+  const { publicKey, privateKey } = await generateKeyPair('RS256');
+  const jwk = { ...(await exportJWK(publicKey)), kid: 'worker-fixture' };
+  const issuer = 'https://rapid-boat-4149.cloudflareaccess.com';
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    assert.equal(String(input), issuer + '/cdn-cgi/access/certs');
+    return Response.json({ keys: [jwk] });
+  });
+  const sign = (expiration) =>
+    new SignJWT({})
+      .setProtectedHeader({ alg: 'RS256', kid: jwk.kid })
+      .setIssuer(issuer)
+      .setAudience('fixture-catalog')
+      .setExpirationTime(expiration)
+      .sign(privateKey);
+  const served = [];
+  const env = {
+    ACCESS_DESIGN_SYSTEM_AUD: 'fixture-catalog',
+    ASSETS: {
+      fetch: async (request) => {
+        served.push(new URL(request.url).pathname);
+        return new Response('fixture', {
+          headers: { 'Cache-Control': 'public, max-age=31536000, immutable' },
+        });
+      },
+    },
+  };
+  const request = (path, token) =>
+    new Request('https://example.test' + path, {
+      headers: { 'Cf-Access-Jwt-Assertion': token },
+    });
+  const current = await sign('1h');
+  const paths = ['/design-system/', '/design-system/_astro/gallery.js'];
+  for (const path of paths) {
+    const response = await worker.fetch(request(path, current), env);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+    assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+  }
+  const denied = await worker.fetch(request(paths[1], await sign(1)), env);
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get('Cache-Control'), 'no-store');
+  assert.deepEqual(served, paths);
+});
