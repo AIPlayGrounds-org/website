@@ -5,6 +5,8 @@ y versiones [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.0.1] - 2026-12-17
+
 ### Seguridad
 
 - Validación temprana del UUID de formularios y cobertura de respuestas privadas

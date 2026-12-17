@@ -36,7 +36,7 @@ El [PR #33](https://github.com/AIPlayGrounds-org/website/pull/33) contiene el ca
 1. Validar el commit y los checks de #33, cabeceras de preview y sesión real. Tras superar el gate, squash merge y comprobar que Workers Builds despliega el squash exacto de main. Repetir smoke público y el control autorizado del catálogo.
 2. Si falla el cambio de aplicación, revertir el squash mediante PR y corroborar build, versión en producción y smoke. Usar la versión anterior de Workers ante incidente que exija restauración rápida y sincronizar luego main con esa versión.
 3. Mantener los cambios de routing y enforcement separados. Para revertir un candidato futuro, volver a Worker-first global o a Report-Only y repetir las comprobaciones de aislamiento y compatibilidad.
-4. Proponer release **1.0.1**, por endurecimiento compatible, cuando estén integrados los cambios conservadores y se compruebe el despliegue. Las notas están en el changelog bajo Sin publicar.
+4. Proponer release **1.0.1**, por endurecimiento compatible, cuando estén integrados los cambios conservadores y se compruebe el despliegue. Las notas y la fecha están en el changelog bajo 1.0.1.
 
 La [matriz](audit-baseline.md) conserva los 46 controles y el [baseline reutilizable](reusable-security-baseline.md) reúne los procedimientos para futuros proyectos.
 
