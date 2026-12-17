@@ -2,6 +2,8 @@
 
 Consulta [monitorización y alertas](monitoring.md) para disponibilidad,
 observabilidad, cuotas y respuesta a incidentes.
+Consulta [seguridad E1](../security/e1.md) para la redirección del dominio y
+la validación de la cadena de suministro.
 
 ## Estado real
 
