@@ -34,6 +34,9 @@ test('contacto deshabilitado, rutas y delegación', async () => {
   assert.equal(res.headers.get('allow'), 'POST');
   const unknown = await worker.fetch(request('/api/unknown'), env);
   assert.equal(unknown.status, 404);
+  assert.equal(unknown.headers.get('Cache-Control'), 'no-store');
+  assert.equal(unknown.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.equal(unknown.headers.get('X-Frame-Options'), 'DENY');
   assert.equal(unknown.headers.get('X-Robots-Tag'), 'noindex, nofollow');
   assert.equal(called, false);
   const page = await worker.fetch(request('/'), env);
@@ -63,4 +66,5 @@ test('preview no indexa y los tres formularios permanecen deshabilitados', async
   }
   const page = await worker.fetch(new Request('https://example.test/'), env);
   assert.equal(page.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+  assert.equal(page.headers.get('Cache-Control'), 'no-store');
 });

@@ -2,6 +2,7 @@ import { websiteForms, type WebsiteForm } from '../src/data/website-forms.ts';
 import { type FormBindings } from './form-config.ts';
 import { websiteForm } from './forms.ts';
 import { hasAccess, isDesignSystemPath } from './access.ts';
+import { baselineSecurityHeaders } from './security-headers.ts';
 
 type Env = Omit<Cloudflare.Env, 'DEPLOYMENT_ENV'> &
   FormBindings & { ACCESS_DESIGN_SYSTEM_AUD?: string; DEPLOYMENT_ENV?: string };
@@ -70,9 +71,16 @@ export default {
     }
     const { pathname } = new URL(request.url);
     const isApi = pathname === '/api' || pathname.startsWith('/api/');
-    if (env.DEPLOYMENT_ENV !== 'preview' && !isApi) return response;
     const headers = new Headers(response.headers);
-    headers.set('X-Robots-Tag', 'noindex, nofollow');
+    for (const [name, value] of Object.entries(baselineSecurityHeaders)) {
+      if (!headers.has(name)) headers.set(name, value);
+    }
+    if (env.DEPLOYMENT_ENV === 'preview' || isApi) {
+      headers.set('X-Robots-Tag', 'noindex, nofollow');
+      headers.set('Cache-Control', 'no-store');
+    } else if (response.status >= 400) {
+      headers.set('Cache-Control', 'no-store');
+    }
     return new Response(response.body, {
       status: response.status,
       statusText: response.statusText,

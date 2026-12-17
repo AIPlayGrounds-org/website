@@ -154,6 +154,7 @@ export function inspect(root, kind = root === 'dist' ? 'site' : 'bundle') {
           name === 'favicon.svg' ||
           name === 'logo-ai-playgrounds.svg' ||
           name === 'logo-ai-playgrounds-email.png' ||
+          name === '_headers' ||
           name === 'robots.txt' ||
           /^sitemap-(?:index|\d+)\.xml$/.test(name) ||
           name === 'privacidad/index.html' ||
