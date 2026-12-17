@@ -39,14 +39,14 @@
     "@astrojs/check": "0.9.12",
     "@astrojs/compiler-rs": "0.5.2",
     "@eslint/js": "10.0.1",
-    "eslint": "10.14.0",
+    "eslint": "10.17.0",
     "eslint-plugin-astro": "3.2.1",
     "postcss": "8.5.32",
     "prettier": "3.9.10",
     "prettier-plugin-astro": "1.1.2",
     "sharp": "0.35.5",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.1",
+    "typescript-eslint": "8.76.0",
     "wrangler": "4.175.0"
   }
 }
