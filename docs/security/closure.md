@@ -149,3 +149,52 @@ Referencias: [tutorial](https://www.youtube.com/watch?v=I2mv4456l74),
 [rate limiting](https://developers.cloudflare.com/waf/rate-limiting-rules/),
 [Workers Cache](https://blog.cloudflare.com/workers-cache/) y
 [Spending Limits](https://developers.cloudflare.com/changelog/post/2026-11-13-spend-management/).
+
+### Revisión del PR #36
+
+- **Auditoría determinista.** El control de salida verifica que el catálogo
+  y sus recursos exclusivos viven bajo `/design-system/`. Se enumeraron los
+  75 archivos de ese prefijo en el build. Sus 75 rutas canónicas devolvieron
+  403 y ejecutaron el Worker en el candidato local con JWT ausente. Raíz con
+  y sin barra, alias HTML, barra duplicada y segmento de punto también
+  ejecutaron el control. La variante codificada del JS probada devolvió
+  primero 307 directo sin cuerpo privado y después 403 con ejecución y
+  no-store. Access del apex tiene un destino específico `/design-system`.
+  Access cubre toda la preview y su 302 anónimo no prueba qué capa atiende
+  variantes en el apex. Conservar Worker-first global mientras falte
+  evidencia equivalente sobre la normalización y el primer salto de todas
+  las familias privadas. La alternativa mínima conserva el Worker y difiere
+  el array hasta que se pueda verificar esa cobertura en edge.
+- **Experimento 404 definitivo.** Astro carece de página 404 propia y el
+  runtime devuelve el 404 de Assets con no-store. Se probó un archivo
+  temporal con el layout HTML del sitio y un mensaje de no encontrado.
+  Con `404-page` el miss devolvió 404 directo con y sin cabecera de
+  navegación. Perdió no-store y CSP Report-Only en la URL solicitada.
+  API desconocida conservó 404 JSON y el miss privado devolvió 403 con
+  ejecución antes de Assets. Los headers por ruta del archivo de fallback no
+  acreditan los mismos headers en todas las URLs inexistentes. El
+  experimento se descarta y se conserva `none`.
+- **Rate limiting provisional aprobado para revisión conjunta.** 30 por IP
+  y centro de datos cada 10 s, Block por 10 s, sólo
+  `/api/contact`, `/api/academy-waitlist` y `/api/events-subscription`.
+  Es un umbral conservador sin calibración de ráfagas suficientemente
+  granular. A partir de la activación, revisar cada día durante siete días
+  los eventos de la regla, 429 de edge y del Worker, tráfico legítimo y
+  señales de usuarios tras NAT, conversiones agregadas y monitores. Evitar
+  registrar IPs. Al día siete, conservar el valor si el patrón mitigado y
+  la experiencia legítima lo justifican. Ante falsos positivos que afecten
+  usuarios, deshabilitar sólo esa regla. Cualquier ajuste se revisa con el
+  operador. Availability permanece fuera.
+- **Alertas técnicas.** OAuth expone Custom Analytics y Workers Observability.
+  Las políticas activas no tienen selector de 429. Custom Analytics permite
+  un monitor por estado 429 del apex sobre el mismo dataset HTTP que 5xx,
+  sujeto a revisión y validación de entrega. No se confirmó notificación
+  nativa para el contador agregado de cuota diaria UTC de Workers. Los
+  avisos de consumo de Billing son una comprobación administrativa
+  independiente. Billing Read queda pendiente y no bloquea el trabajo
+  técnico. DNSSEC sigue pending y conserva el seguimiento del Bloque 1.
+
+Release propuesto: **v1.0.2**, tras revisión conjunta, merge aprobado,
+verificación del deployment y smoke. El rollback del routing es restaurar
+la versión estable y revertir el manifiesto por PR. La alerta o el rate limit
+se revierten deshabilitando sólo la política afectada.
