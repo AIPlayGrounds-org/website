@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import ts from 'typescript';
 
 const mode = process.argv[2] ?? 'selective';
@@ -28,6 +28,25 @@ if (
   throw new Error('La configuración de preview no cumple el aislamiento');
 }
 
+await mkdir('.wrangler', { recursive: true });
+const assetDirectory = await mkdtemp('.wrangler/traffic-assets-');
+await cp(config.assets.directory, assetDirectory, { recursive: true });
+const headersPath = assetDirectory + '/_headers';
+const headers = await readFile(headersPath, 'utf8');
+if (!headers.startsWith('/*\n')) {
+  throw new Error('No se encontró la regla base de cabeceras');
+}
+// Direct asset responses in a Preview never run the Worker's header fallback.
+await writeFile(
+  headersPath,
+  headers
+    .replaceAll(/^  Cache-Control:.*$/gm, '  Cache-Control: no-store')
+    .replace(
+      '/*\n',
+      '/*\n  Cache-Control: no-store\n  X-Robots-Tag: noindex, nofollow\n',
+    ),
+);
+
 const candidate = {
   name: config.name,
   main: '../' + config.main,
@@ -47,7 +66,7 @@ const candidate = {
   preview_urls: true,
   workers_dev: false,
   assets: {
-    directory: '../' + config.assets.directory,
+    directory: './' + assetDirectory.slice('.wrangler/'.length),
     binding: config.assets.binding,
     html_handling: config.assets.html_handling,
     not_found_handling:
@@ -65,6 +84,5 @@ const candidate = {
   },
 };
 const output = '.wrangler/traffic-' + mode + '.json';
-await mkdir('.wrangler', { recursive: true });
 await writeFile(output, JSON.stringify(candidate, null, 2) + '\n');
 console.log(output);
