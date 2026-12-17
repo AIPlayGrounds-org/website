@@ -7,6 +7,8 @@ y versiones [SemVer](https://semver.org/lang/es/).
 
 ### Seguridad
 
+- Rate limiting provisional de edge para los tres endpoints de envío y alerta
+  nativa para HTTP 429 en el apex.
 - Candidato aislado de routing selectivo y procedimiento de contención y
   seguimiento de cuota. La promoción depende de la validación de Access,
   cabeceras y routing en edge.

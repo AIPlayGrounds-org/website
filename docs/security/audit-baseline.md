@@ -64,3 +64,6 @@ La ejecución agrupa E1–E4 en el Bloque 1, E5–E6 en el Bloque 2 y E7–E8 en
 | T02 | Testing | Regresiones CSP, autenticación y routing edge | PARTIALLY IMPLEMENTED | CSP Report-Only y cabeceras verificadas en preview y alias con acceso real. JWT, routing candidato y caché cubiertos localmente. Routing candidato en edge y CSP efectiva aplazados. | Diferencias de routing y scripts bloqueados | P1 | Completar acceso autenticado, aliases y CSP de proveedores en preview. | Local/preview | E7 |
 | T03 | Testing | Medición externa y de campo | PARTIALLY IMPLEMENTED | curl/DNS/TLS, Playwright y Lighthouse local; SSL Labs parcial | Core Web Vitals y pruebas externas pendientes | P2 | Medición local y comparación de campo tras aprobación | Local/producción | E7 |
 | T04 | Analítica | Consentimiento e integraciones | PARTIALLY IMPLEMENTED | Carga condicional y controles existentes; fuentes remotas de GA4, Clarity y Web Analytics identificadas en código | Config de build y recepción actual pendientes | P2 | Probar las combinaciones de consentimiento con mocks, verificar señal efectiva con acceso | Código y proveedores | E5 |
+
+El estado posterior a v1.0.1 de W02, C01, C02 y O02 se registra en el
+[cierre operativo del PR #36](closure.md#cierre-operativo-del-pr-36).

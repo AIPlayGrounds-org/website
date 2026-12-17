@@ -198,3 +198,80 @@ Release propuesto: **v1.0.2**, tras revisión conjunta, merge aprobado,
 verificación del deployment y smoke. El rollback del routing es restaurar
 la versión estable y revertir el manifiesto por PR. La alerta o el rate limit
 se revierten deshabilitando sólo la política afectada.
+
+### Cierre operativo del PR #36
+
+**17 de diciembre de 2026 UTC.** Se activó la única regla de
+`http_ratelimit`, referencia `aipg_form_submission_burst`. La relectura de
+la API confirmó Block, 30 por 10 s, mitigación de 10 s y agrupación por
+`cf.colo.id` e IP, exclusivamente en los tres endpoints de envío.
+La activación fue a las 22:32 UTC. El umbral es provisional y conservador,
+sin calibración mediante ráfagas suficientemente granulares. El seguimiento
+de siete días comienza con esa activación. En Security Events, filtrar por
+la regla y correlacionar con 429 del apex, límites de aplicación y monitores.
+Deshabilitar sólo esta regla ante falsos positivos que afecten envíos.
+
+Se activó **AIPG - HTTP 429** mediante Custom Analytics, usando el dataset
+HTTP de la alerta 5xx, con filtro exclusivo del apex y estado 429,
+evaluación de un minuto y aviso desde un evento en esa ventana. Se
+verificaron los dos destinos de correo heredados de 5xx y la permanencia de
+las cuatro políticas anteriores. La entrega al buzón sigue sin verificarse.
+Correlacionar cada aviso con Security Events y resultados del Worker antes
+de atribuirlo a WAF, aplicación o cuota. No se verificó una alerta nativa
+para la cuota diaria UTC. Billing sigue pendiente y no bloquea el cierre.
+
+**Frontera privada.** El build copia únicamente `/design-system/` desde la
+salida del catálogo y el control de salida rechaza rutas ajenas al inventario,
+enlaces simbólicos y referencias al catálogo desde documentos públicos.
+El inventario observado es de 75 archivos bajo ese prefijo: un HTML, un CSS,
+27 JS, 3 fuentes y 43 imágenes. Por bytes, 33 coinciden con recursos que el
+sitio público ya genera independientemente, entre ellos fuentes, imágenes
+y un módulo. Los 42 restantes son exclusivos. Las 75 URLs del catálogo
+siguen privadas. El artefacto privado ocupa 7,9 MB sin compresión. No hace
+falta mover recursos ni modificar el build.
+
+**Prueba adicional con un solo Worker.** Se ensayó Worker-first por defecto
+con excepciones para páginas públicas exactas y prefijos públicos auditados.
+Fue distinta del array previo. La variante codificada del JS pasó de
+307 directo a 403 del Worker desde el primer salto, y las 75 rutas
+canónicas se denegaron con no-store. Las páginas públicas de muestra
+siguieron directas. Una URL inexistente bajo `/images/` también quedó
+directa y perdió no-store. Además, una variante con separador codificado
+probada bajo ese prefijo dio un 404 directo. Limitar las excepciones a
+archivos exactos no cubre los 102 archivos de `/_astro/` y las otras
+rutas públicas dentro del máximo de 100 patrones. Se descarta este array.
+La normalización efectiva de zona es Cloudflare con alcance incoming.
+Eso ayuda a Access y WAF, pero no valida por sí mismo todas las
+equivalencias con el router de Assets en el apex.
+
+**Telemetría de preview.** Se habilitaron temporalmente trazas e
+invocation logs al 100 % sólo en `traffic-selective-v101`, con consultas
+redactadas y sin exportaciones. El deployment instrumentado respondió a
+las sondas anónimas con 302 de Access y no-store antes del Worker, también
+para consultas distintas y el JS codificado. GraphQL no devolvió series
+para ese intervalo. Eso no mide invocaciones de sesiones autenticadas.
+El operador ya confirmó portada y catálogo con sesión autorizada en la
+preview anterior. Una sesión nueva sólo aportaría valor para emitir
+solicitudes marcadas tras Access en el deployment instrumentado. Aun
+así, la política global de la preview seguiría siendo distinta del
+Access por ruta del apex.
+
+**Decisión.** Conservar Worker-first global en producción y previews
+ordinarias, caché nativa y `not_found_handling: "none"`. La alternativa
+mínima es un entorno de prueba con el mismo Worker, normalización y
+Access por ruta equivalentes al apex, autorizado por separado si se
+necesita una entrada aislada adicional. Separar el catálogo no es
+necesario para mantener la protección. Retirarlo del router público
+mediante otro almacenamiento o servicio haría inequívoca la frontera,
+pero añadiría operación de publicación, autorización y rollback, y
+podría generar costos. No se propone contratarlo para v1.0.2.
+
+DNSSEC sigue pending desde las 19:37 UTC. Los seis NS de .org carecen
+de DS y ambos autoritativos Cloudflare publican DNSKEY, CDS y CDNSKEY.
+Se mantiene la ventana del registrador y el diagnóstico del Bloque 1.
+La reducción histórica del 71 % sigue siendo una estimación.
+
+Referencias: [rutas de Access](https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/),
+[normalización](https://developers.cloudflare.com/rules/normalization/how-it-works/),
+[Static Assets](https://developers.cloudflare.com/workers/static-assets/binding/) y
+[telemetría de preview](https://developers.cloudflare.com/workers/previews/test-and-debug/).
