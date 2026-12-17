@@ -49,7 +49,7 @@ if (!headers.startsWith('/*\n')) {
 await writeFile(
   headersPath,
   headers
-    .replaceAll(/^ {2}Cache-Control:.*$/gm, '  Cache-Control: no-store')
+    .replaceAll(/^ {2}Cache-Control:.*\n/gm, '')
     .replace(
       '/*\n',
       '/*\n  Cache-Control: no-store\n  X-Robots-Tag: noindex, nofollow\n',
