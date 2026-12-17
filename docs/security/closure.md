@@ -66,6 +66,14 @@ de esa copia mantienen `no-store` y `noindex` también en respuestas directas.
   con producción bajo su política equivalente. Confirmar ejecución con trazas
   del deployment filtradas por el conjunto de solicitudes, sin capturar
   identidad, o con instrumentación temporal sólo en la preview.
+- **Preview real.** Se publicó `traffic-selective-v101` en el Worker existente
+  con Wrangler OAuth y `--ignore-base-config`. Los metadatos de deployment
+  confirmaron el array, ASSETS, audience de preview y los tres flags falsos.
+  En el alias y el deployment inmutable, portada, catálogo, JS privado,
+  variante codificada y availability anónimos devolvieron 302 a Access con
+  no-store desde el primer salto. El acceso autenticado y las trazas de edge
+  quedan para la sesión conjunta. La cobertura de Access de toda la preview
+  es distinta de la aplicación por ruta del apex.
 - **404.** `404-page` se ensayó por separado. El build carece de `404.html` y
   tanto navegación como solicitud directa siguieron ejecutando el Worker
   para el miss público probado. Se conserva `none`. Una futura página 404
@@ -83,7 +91,7 @@ de esa copia mantienen `no-store` y `noindex` también en respuestas directas.
   una cobertura específica de 429 si el mecanismo nativo lo admite.
 - **Rate limiting.** La muestra adaptativa del 10 al 16 de diciembre UTC
   mostró 5.980 respuestas de availability y ningún grupo de los tres paths
-  exactos de envío. Hay 404 de escáneres fuera del filtro propuesto. La
+  exactos de envío. La zona registró 3.280 respuestas 404 y la consulta por estado no devolvió grupos 429, 500, 502, 503 ni 504. Hay 404 de escáneres fuera del filtro propuesto. La
   muestra no establece percentiles de ráfaga, legitimidad ni impacto de NAT.
   Preparar una regla Block para el conjunto exacto de paths, con IP y
   `cf.colo.id`, ventana y mitigación de 10 s. Mantener 30 como candidato,
