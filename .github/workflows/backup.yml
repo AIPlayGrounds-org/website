@@ -3,8 +3,6 @@ on:
   schedule:
     - cron: '23 4 1 * *'
   workflow_dispatch:
-  release:
-    types: [published]
 permissions:
   contents: read
 concurrency:
@@ -12,7 +10,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   backup:
-    if: (github.event_name != 'release' && github.ref == 'refs/heads/main') || (github.event_name == 'release' && !github.event.release.prerelease && !github.event.release.draft)
+    if: github.ref == 'refs/heads/main'
+    environment: repository-backup
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
