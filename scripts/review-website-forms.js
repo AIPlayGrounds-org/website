@@ -95,20 +95,10 @@ export default async function reviewWebsiteForms(page) {
           json: { error: 'save_unconfirmed' },
         });
       }
-      const contact = endpoint === 'contact';
-      const partial = endpoint === 'events-subscription';
       return route.fulfill({
         json: {
           status: 'stored',
           requestId: payload.submissionId,
-          sync: contact ? 'no_consent' : partial ? 'sync_error' : 'subscribed',
-          subscription: contact
-            ? 'not_subscribed'
-            : partial
-              ? 'pending'
-              : 'completed',
-          email: partial ? 'not_sent' : 'accepted',
-          recorded: true,
         },
       });
     },
@@ -241,17 +231,7 @@ export default async function reviewWebsiteForms(page) {
       );
       await submit.click();
     }
-    const partial = form.endpoint === 'events-subscription';
-    await page
-      .locator(`${form.id}[data-state=${partial ? 'partial' : 'success'}]`)
-      .waitFor();
-    if (partial)
-      check(
-        (await el.locator('[data-form-status]').textContent()).includes(
-          'aún está pendiente',
-        ),
-        'No afirma suscripción incompleta',
-      );
+    await page.locator(`${form.id}[data-state=success]`).waitFor();
     check(await submit.isDisabled(), 'No repite un registro confirmado');
   }
   check(sent.length === 4, 'Tres formularios, un solo reintento');

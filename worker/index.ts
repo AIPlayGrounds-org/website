@@ -67,7 +67,7 @@ export default {
         environment: env.DEPLOYMENT_ENV ?? 'unknown',
       });
       // Do not expose provider exception messages or request data in automatic logs.
-      throw new Error('worker_unexpected_error');
+      response = Response.json({ error: 'unavailable' }, { status: 500 });
     }
     const { pathname } = new URL(request.url);
     const isApi = pathname === '/api' || pathname.startsWith('/api/');

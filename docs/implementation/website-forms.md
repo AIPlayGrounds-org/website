@@ -77,9 +77,9 @@ Se conserva el límite por IP **antes** de Siteverify para proteger el servicio;
 | Límite local | `429`, `Retry-After: 60`. |
 | UUID reutilizado con otros datos | `409 submission_conflict`; no se modifica la fila. |
 | Almacenamiento no confirmado | `503 save_unconfirmed`; no se llama a Resend. Si la respuesta del append se perdió, el próximo intento con el mismo UUID busca esa fila antes de escribir. |
-| Registro almacenado | `200`, `status: stored`, `requestId`, `sync`, `subscription`, `email` y `recorded`. El navegador no pide volver a llenar el formulario si quedó guardado. |
+| Registro almacenado | `200`, `status: stored`, `requestId`. El navegador confirma la recepción y conserva ese identificador. |
 
-`sync`: `pending`, `subscribed`, `no_consent`, `opted_out`, `suppressed`, `sync_error`. `subscription`: `completed`, `not_subscribed`, `pending`. `email`: `pending`, `accepted`, `not_sent`, `send_error`. `accepted` significa que Resend devolvió un ID, no que llegó al buzón. `recorded: false` significa que no se pudo confirmar la escritura de los estados finales en Sheets; la fila original ya había sido confirmada. Las respuestas son `no-store`.
+Los resultados de sincronización y correo se registran en las columnas privadas de Sheets. El acuse público confirma el almacenamiento de la solicitud. Las respuestas usan `Cache-Control: no-store`. Para conciliar un resultado, utiliza el identificador del envío y el procedimiento de recuperación descrito abajo.
 
 ## Configuración
 

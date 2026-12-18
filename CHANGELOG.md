@@ -5,6 +5,14 @@ y versiones [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
 
+## [1.0.3] - 2026-12-18
+
+### Seguridad
+
+- Acuses de formularios limitados a confirmar la recepción.
+- Controles de integridad y aislamiento en herramientas de mantenimiento.
+- Respaldo programado desde la rama principal y cabeceras del Worker en errores.
+
 ## [1.0.2] - 2026-12-17
 
 ### Seguridad

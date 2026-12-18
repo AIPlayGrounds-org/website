@@ -68,3 +68,21 @@ test('preview no indexa y los tres formularios permanecen deshabilitados', async
   assert.equal(page.headers.get('X-Robots-Tag'), 'noindex, nofollow');
   assert.equal(page.headers.get('Cache-Control'), 'no-store');
 });
+
+test('los errores de assets reciben las cabeceras del Worker', async (t) => {
+  const log = t.mock.method(console, 'error', () => {});
+  const response = await worker.fetch(new Request('https://example.test/'), {
+    DEPLOYMENT_ENV: 'preview',
+    ASSETS: {
+      fetch: async () => {
+        throw new Error('interno');
+      },
+    },
+  });
+  assert.equal(response.status, 500);
+  assert.equal(response.headers.get('Cache-Control'), 'no-store');
+  assert.equal(response.headers.get('X-Robots-Tag'), 'noindex, nofollow');
+  assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+  assert.deepEqual(await response.json(), { error: 'unavailable' });
+  assert.equal(log.mock.callCount(), 1);
+});

@@ -70,6 +70,12 @@
         const raw = safeRead(sessionKey);
         if (!raw) return null;
         const parsed = JSON.parse(raw);
+        // Remove query and fragment fields written by older versions.
+        if (Object.hasOwn(parsed, 'pageSearch') || Object.hasOwn(parsed, 'pageHash')) {
+          delete parsed.pageSearch;
+          delete parsed.pageHash;
+          safeWrite(sessionKey, JSON.stringify(parsed));
+        }
         if (Number.isInteger(parsed.checkpointRevision)) {
           checkpointRevision = Math.max(checkpointRevision, parsed.checkpointRevision);
         }

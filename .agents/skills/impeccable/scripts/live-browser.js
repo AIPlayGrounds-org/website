@@ -10045,8 +10045,6 @@ void main() {
       insertPlaceholder: insertPlaceholderSnapshot || undefined,
       pickedAnchor: pickedAnchorSnapshot || undefined,
       pickedAnchorViewportTop: Number.isFinite(pickedAnchorViewportTop) ? pickedAnchorViewportTop : undefined,
-      pageHash: location.hash || undefined,
-      pageSearch: location.search || undefined,
     });
   }
 
@@ -13536,16 +13534,28 @@ void main() {
         const stage = document.createElement('div');
         stage.className = 'cmp-stage';
 
-        // Render the component in its own shadow root so its CSS can't bleed.
-        const host = document.createElement('div');
-        const sub = host.attachShadow({ mode: 'open' });
-        const style = document.createElement('style');
-        style.textContent = c.css || '';
-        sub.appendChild(style);
-        const container = document.createElement('div');
-        container.innerHTML = c.html || '';
-        sub.appendChild(container);
-        stage.appendChild(host);
+        // Render only passive preview markup, in an opaque document.
+        const template = document.createElement('template');
+        template.innerHTML = c.html || '';
+        for (const element of template.content.querySelectorAll('*')) {
+          if (!/^(div|span|p|section|article|header|footer|nav|h[1-6]|ul|ol|li|strong|em|small|label|button|input|select|option|textarea|a|img|svg|path|circle|rect|line|g)$/i.test(element.localName)) {
+            element.remove();
+            continue;
+          }
+          for (const attr of Array.from(element.attributes)) {
+            if (!/^(class|id|style|role|aria-[a-z-]+|type|value|placeholder|disabled|checked|selected|alt|width|height|viewBox|d|fill|stroke|stroke-width|cx|cy|r|x|y|x1|y1|x2|y2|rx)$/i.test(attr.name) &&
+                !(element.localName === 'img' && attr.name === 'src' && /^data:image\/(png|gif|jpeg|webp);base64,/i.test(attr.value))) {
+              element.removeAttribute(attr.name);
+            }
+          }
+        }
+        const frame = document.createElement('iframe');
+        frame.title = typeof c.name === 'string' ? c.name : 'Component preview';
+        frame.setAttribute('sandbox', '');
+        frame.style.cssText = 'width:100%;min-height:100px;border:0';
+        const css = typeof c.css === 'string' ? c.css.replace(/</g, '\\3c ') : '';
+        frame.srcdoc = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"><style>body{margin:0}${css}</style>${template.innerHTML}`;
+        stage.appendChild(frame);
 
         // Show component name as a sublabel only when the tile groups >1 item,
         // or when the component's display name differs from its kind.
