@@ -3,24 +3,8 @@ setlocal
 rem Impeccable launcher (Windows). Runs bin\windows-<arch>\impeccable.exe next
 rem to this file, else a cached or freshly downloaded engine binary.
 rem
-rem Structure notes (this file is exercised by dry parsing and string-level
-rem tests, not yet on a real Windows machine):
-rem - No multi-line parenthesized blocks: cmd expands %var% at block parse
-rem   time, which made the old download path read back empty %url%/%cached%.
-rem   Linear goto flow keeps every expansion on its own line, and avoids
-rem   delayed expansion eating ! characters in user arguments.
-rem - The unversioned user binary and the PATH candidate are validated with
-rem   the engine-probe handshake (see :probe) so the retired 3.x npm CLI,
-rem   whose bin is also named impeccable, is never exec'd. The sibling binary
-rem   must also report the version in VERSION: it is not tracked, so a skill
-rem   upgrade can leave an old engine in place. IMPECCABLE_BIN stays trusted.
-rem - Downloads and the version-pinned cache are verified via certutil
-rem   against engine-checksums.txt next to this file, and fail closed; a
-rem   .verified stamp lets later runs skip hashing the cache while it holds
-rem   the manifest digest and the binary's size and is not older than the
-rem   binary. On ARM64 the arm64 asset is tried first and the x64 asset is the
-rem   fallback (Windows on ARM runs x64 binaries), each only when the manifest
-rem   has a line for it.
+rem Automatically discovered engines must match the pinned release manifest.
+rem IMPECCABLE_BIN is an explicit local operator override.
 if not defined IMPECCABLE_SKILL_DIR set "IMPECCABLE_SKILL_DIR=%~dp0.."
 if not defined IMPECCABLE_SELF set "IMPECCABLE_SELF=%~f0"
 set "arch=x64"
@@ -34,86 +18,30 @@ goto run
 
 set "version="
 if exist "%~dp0VERSION" set /p version=<"%~dp0VERSION"
-set "bin=%~dp0bin\windows-%arch%\impeccable.exe"
-if not exist "%bin%" goto no_sibling
-if defined IMPECCABLE_LAUNCHER_PROBE goto sibling_ok
-if not defined version goto sibling_ok
-call :probe "%bin%"
-if "%probe_version%"=="%version%" goto sibling_ok
-if not defined probe_version set "probe_version=unknown"
-echo impeccable: skipping "%bin%": it reports engine %probe_version% but this skill pins %version%; delete it to stop this warning 1>&2
-goto no_sibling
-:sibling_ok
-set "run=%bin%"
-goto run
-:no_sibling
-
-set "home_bin=%USERPROFILE%\.impeccable\bin\impeccable.exe"
-if not exist "%home_bin%" goto no_home_bin
-if defined IMPECCABLE_LAUNCHER_PROBE goto no_home_bin
-call :probe "%home_bin%"
-if not "%probe_ok%"=="1" goto no_home_bin
-set "run=%home_bin%"
-goto run
-:no_home_bin
-
+if not defined version goto fail
 if not defined IMPECCABLE_HOME set "IMPECCABLE_HOME=%USERPROFILE%\.impeccable"
 set "cached=%IMPECCABLE_HOME%\bin\%version%\impeccable.exe"
 set "asset=impeccable-windows-%arch%.exe"
 set "manifest=%~dp0engine-checksums.txt"
-if not defined version goto no_cache
-if not exist "%cached%" goto no_cache
 call :read_expected
-for %%f in ("%cached%") do set "size=%%~zf"
-set "stamp="
-if exist "%cached%.verified" for /f "usebackq tokens=1,2" %%s in ("%cached%.verified") do set "stamp=%%s"& set "stamp_size=%%t"
-if not defined stamp goto cache_hash
-if not "%stamp_size%"=="%size%" goto cache_hash
-if /I "%stamp%"=="%expected%" goto cache_stamp_matches
-if /I "%stamp%"=="%expected_x64%" goto cache_stamp_matches
-goto cache_hash
-:cache_stamp_matches
-rem Newest first: the stamp must be listed before the binary it vouches for.
-set "newest="
-for /f "delims=" %%f in ('dir /b /a:-d /o:-d "%cached%*" 2^>nul') do if not defined newest set "newest=%%f"
-if /I "%newest%"=="impeccable.exe.verified" goto cache_trusted
-:cache_hash
-call :sha256 "%cached%" "%TEMP%\impeccable-hash-%RANDOM%%RANDOM%.txt"
-if not defined actual goto cache_unverified
-if /I "%actual%"=="%expected%" goto cache_verified
-if /I "%actual%"=="%expected_x64%" goto cache_verified
-:cache_unverified
-echo impeccable: cannot verify the cached engine "%cached%" against "%manifest%"; not using it 1>&2
-goto no_cache
-:cache_verified
-(>"%cached%.verified" echo %actual% %size%) 2>nul
-:cache_trusted
+set "bin=%~dp0bin\windows-%arch%\impeccable.exe"
+call :verify_binary "%bin%"
+if not errorlevel 1 goto use_sibling
+call :verify_binary "%cached%"
+if errorlevel 1 goto download
 set "run=%cached%"
 goto run
-:no_cache
+:use_sibling
+set "run=%bin%"
+goto run
 
-if defined IMPECCABLE_LAUNCHER_PROBE goto download
-rem The first impeccable on PATH, resolved once so the probe and the run see
-rem the same file. A batch shim (npm writes impeccable.cmd) must run under
-rem call to return here (#1240), and call expands % in the arguments a second
-rem time; a real binary runs directly so a target such as a%20b reaches it intact.
-set "path_bin="
-rem where also lists npm's extensionless POSIX shim, which cmd cannot run:
-rem take the first match with a runnable extension.
-rem Loop letters c and k are not path modifiers, so %%~xc reads as the
-rem extension of c and never as a loop variable followed by text.
-for /f "delims=" %%c in ('where impeccable 2^>nul') do if not defined path_bin for %%k in (.exe .com .cmd .bat) do if /I "%%~xc"=="%%k" set "path_bin=%%c"
-if not defined path_bin goto download
-call :probe "%path_bin%"
-if not "%probe_ok%"=="1" goto download
-for %%k in ("%path_bin%") do set "path_ext=%%~xk"
-if /I "%path_ext%"==".cmd" goto path_shim
-if /I "%path_ext%"==".bat" goto path_shim
-"%path_bin%" %*
-exit /b %errorlevel%
-:path_shim
-call "%path_bin%" %*
-exit /b %errorlevel%
+:verify_binary
+if not exist "%~1" exit /b 1
+call :sha256 "%~1" "%TEMP%\impeccable-hash-%RANDOM%%RANDOM%.txt"
+if not defined actual exit /b 1
+if /I "%actual%"=="%expected%" exit /b 0
+if /I "%actual%"=="%expected_x64%" exit /b 0
+exit /b 1
 
 :download
 rem Last resort: fetch this version's binary from the release channel into
@@ -123,8 +51,7 @@ if defined IMPECCABLE_LAUNCHER_PROBE exit /b 127
 if not defined version goto fail
 call :read_expected
 if not defined expected if not defined expected_x64 goto no_checksum
-where curl.exe >nul 2>nul
-if errorlevel 1 goto curl_missing
+if not exist "%SystemRoot%\System32\curl.exe" goto curl_missing
 if not defined IMPECCABLE_DOWNLOAD_BASE set "IMPECCABLE_DOWNLOAD_BASE=https://github.com/pbakaus/impeccable/releases/download"
 if exist "%IMPECCABLE_HOME%\bin\%version%\" goto cache_ready
 mkdir "%IMPECCABLE_HOME%\bin\%version%" >nul 2>nul
@@ -191,7 +118,7 @@ exit /b 127
 set "http_status="
 set "effective_url="
 set "download_host="
-curl.exe -fsSL --retry 2 -w "%%{http_code} %%{url_effective}" -o "%part%" "%url%" >"%staging%\http.txt" 2>nul
+"%SystemRoot%\System32\curl.exe" -fsSL --retry 2 -w "%%{http_code} %%{url_effective}" -o "%part%" "%url%" >"%staging%\http.txt" 2>nul
 set "fetch_result=%errorlevel%"
 for /f "usebackq tokens=1" %%a in ("%staging%\http.txt") do set "http_status=%%a"
 for /f "usebackq tokens=2" %%a in ("%staging%\http.txt") do set "effective_url=%%a"
@@ -227,7 +154,7 @@ rem Sets actual to the sha256 of %~1, empty when certutil fails. %~2 is the
 rem scratch file for its output. Check certutil's status before parsing: its
 rem error text on stdout is not a digest.
 set "actual="
-certutil -hashfile "%~1" SHA256 >"%~2" 2>nul
+"%SystemRoot%\System32\certutil.exe" -hashfile "%~1" SHA256 >"%~2" 2>nul
 if errorlevel 1 goto sha256_done
 for /f "usebackq skip=1 delims=" %%h in ("%~2") do if not defined actual set "actual=%%h"
 if not defined actual goto sha256_done
@@ -268,8 +195,8 @@ if errorlevel 1 goto place_failed
 call :discard_staging
 call :check_download "%cached%"
 if errorlevel 1 exit /b 127
-for %%f in ("%cached%") do set "size=%%~zf"
-(>"%cached%.verified" echo %actual% %size%) 2>nul
+call :verify_binary "%cached%"
+if errorlevel 1 exit /b 127
 set "run=%cached%"
 goto run
 
@@ -283,29 +210,6 @@ exit /b 127
 :run
 "%run%" %*
 exit /b %errorlevel%
-
-:probe
-rem Sets probe_ok=1 when %1 answers the engine handshake: prints
-rem "impeccable-engine <version>" and exits 0, and probe_version to that
-rem version. The 3.x npm CLI answers any unknown verb with "Unknown command",
-rem exit 1, so it never passes.
-rem The candidate runs under call: an npm .cmd shim run without it takes
-rem over this script and never returns (#1240).
-set "probe_ok="
-set "probe_version="
-set "probe_tmp=%TEMP%\impeccable-probe-%RANDOM%%RANDOM%.txt"
-set "IMPECCABLE_LAUNCHER_PROBE=1"
-call "%~1" engine-probe >"%probe_tmp%" 2>nul
-set "probe_err=%ERRORLEVEL%"
-set "IMPECCABLE_LAUNCHER_PROBE="
-if not "%probe_err%"=="0" goto probe_done
-findstr /b /c:"impeccable-engine" "%probe_tmp%" >nul 2>nul
-if errorlevel 1 goto probe_done
-set "probe_ok=1"
-for /f "usebackq tokens=2" %%v in ("%probe_tmp%") do if not defined probe_version set "probe_version=%%v"
-:probe_done
-del "%probe_tmp%" >nul 2>nul
-exit /b 0
 
 :no_checksum
 echo impeccable: no checksum for engine %version% (%asset%) in "%manifest%"; refusing the unverified download 1>&2
