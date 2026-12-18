@@ -39,6 +39,19 @@ export function createAnalytics(config: AnalyticsConfig) {
 
   if (eligible) {
     trackLinks(document);
+    const stopRecordingOnPrivateUrl = () => {
+      if (reloading || (!location.search && !location.hash)) return;
+      const stop = active.get('clarity');
+      if (!stop) return;
+      reloading = true;
+      try {
+        stop();
+      } finally {
+        location.reload();
+      }
+    };
+    window.addEventListener('hashchange', stopRecordingOnPrivateUrl);
+    window.addEventListener('popstate', stopRecordingOnPrivateUrl);
   }
 
   // CookieConsent persists the choice before calling this method. Revocation
@@ -58,7 +71,8 @@ export function createAnalytics(config: AnalyticsConfig) {
     const clarity =
       consent.behavior === true &&
       clarityPage &&
-      (active.has('clarity') || (!location.search && !location.hash)) &&
+      !location.search &&
+      !location.hash &&
       /^[a-z0-9]+$/.test(config.clarity ?? '')
         ? config.clarity
         : undefined;

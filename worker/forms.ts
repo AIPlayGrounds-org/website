@@ -312,20 +312,9 @@ export async function websiteForm(
     academy: [id, date, name, email, line ?? '', evidence],
     events: [id, date, name, email, evidence],
   }[form];
-  const result = (sync: string, email: string, recorded: boolean) =>
-    reply(200, {
-      status: 'stored',
-      requestId: id,
-      sync,
-      email,
-      recorded,
-      subscription:
-        sync === 'subscribed'
-          ? 'completed'
-          : ['no_consent', 'opted_out', 'suppressed'].includes(sync)
-            ? 'not_subscribed'
-            : 'pending',
-    });
+  // Public receipts acknowledge storage only. Provider outcomes may reveal
+  // another person's email preferences and remain in the private sheet.
+  const result = () => reply(200, { status: 'stored', requestId: id });
 
   const sheets = googleSheets(config.google, config.sheet, send);
   const allHeaders = [...headers, ...integrationHeaders];
@@ -366,7 +355,7 @@ export async function websiteForm(
       if (saved[allHeaders.length - 1] !== fingerprint)
         return reply(409, { error: 'submission_conflict' });
       // Do not overwrite preferences or repeat provider work on a public retry.
-      return result(saved[headers.length + 1], saved[headers.length + 2], true);
+      return result();
     }
     row = await sheets.append(last, [
       ...rowValues,
@@ -424,7 +413,6 @@ export async function websiteForm(
     ]);
   } catch {
     technicalError('google_sheets', 'update_status', 'status_unconfirmed');
-    return result(sync.status, emailStatus, false);
   }
-  return result(sync.status, emailStatus, true);
+  return result();
 }

@@ -71,11 +71,11 @@ const messages = {
       'No pudimos confirmar la recepción de tu consulta. Inténtalo de nuevo.',
   },
   academy: {
-    success: 'Ya estás en nuestra lista de espera para la línea que elegiste.',
+    success: 'Hemos recibido tu solicitud para la lista de espera.',
     failure: 'No pudimos confirmar tu registro. Inténtalo de nuevo.',
   },
   events: {
-    success: 'Te has suscrito a nuestros próximos eventos.',
+    success: 'Hemos recibido tu solicitud de suscripción a nuestros eventos.',
     failure: 'No pudimos confirmar tu suscripción. Inténtalo de nuevo.',
   },
 };
@@ -334,33 +334,8 @@ function wire(form: HTMLFormElement, kind: WebsiteForm) {
       } catch {
         // The hidden widget cannot authorize another submission.
       }
-      const complete =
-        result.recorded &&
-        result.email === 'accepted' &&
-        (result.subscription === 'completed' ||
-          (kind === 'empresas' && result.sync === 'no_consent'));
-      let feedback = messages[kind].success;
-      if (!complete) {
-        const blocked =
-          result.sync === 'opted_out' || result.sync === 'suppressed';
-        if (kind !== 'empresas' && result.subscription !== 'completed')
-          feedback = blocked
-            ? 'Guardamos tu registro y respetamos tus preferencias de correo actuales.'
-            : 'Guardamos tu registro. Tu suscripción aún está pendiente.';
-        else if (result.email !== 'accepted')
-          feedback += ' El correo de confirmación quedó pendiente.';
-        if (
-          kind === 'empresas' &&
-          consent &&
-          result.subscription !== 'completed'
-        )
-          feedback += blocked
-            ? ' Respetamos tus preferencias de correo actuales.'
-            : ' La suscripción a comunicaciones aún está pendiente.';
-      }
-      show(complete ? 'success' : 'partial', feedback);
+      show('success', messages[kind].success);
       if (document.activeElement === document.body) status.focus();
-      // `recorded` is the follow-up status write, not the initial storage.
       track('generate_lead', context);
     } catch {
       show('error', messages[kind].failure);

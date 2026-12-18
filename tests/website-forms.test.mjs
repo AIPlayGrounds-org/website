@@ -387,10 +387,6 @@ for (const [form, fields, segment, topic, value] of [
     assert.deepEqual(await response.json(), {
       status: 'stored',
       requestId: f.payload.submissionId,
-      sync: 'subscribed',
-      email: 'accepted',
-      recorded: true,
-      subscription: 'completed',
     });
     const row = f.stored();
     assert.equal(new Date(row[1]).toISOString(), row[1]);
@@ -436,9 +432,12 @@ for (const [form, fields, segment, topic, value] of [
 
 test('Empresas guarda y confirma sin autorización de marketing; el reintento no repite efectos', async () => {
   const f = fixture('empresas', { fields: { consent: false } });
-  assert.equal((await (await f.run()).json()).sync, 'no_consent');
-  const result = await (await f.run()).json();
-  assert.equal(result.email, 'accepted');
+  assert.equal((await (await f.run()).json()).status, 'stored');
+  assert.deepEqual(await (await f.run()).json(), {
+    status: 'stored',
+    requestId: f.payload.submissionId,
+  });
+  assert.equal(f.stored()[12], 'accepted');
   assert.equal(f.rows.length, 3);
   assert.deepEqual(
     f.calls
@@ -462,7 +461,7 @@ test('contacto existente conserva nombre, Topics y segmentos; se completa un nom
       segments: [{ id: 'other-segment' }],
       topics: [{ id: 'other-topic', subscription: 'opt_in' }],
     });
-    assert.equal((await (await f.run()).json()).sync, 'subscribed');
+    assert.equal((await (await f.run()).json()).status, 'stored');
     assert.equal(f.contact().first_name, first_name ?? f.payload.name);
     assert.deepEqual(f.topics, [
       { id: 'other-topic', subscription: 'opt_in' },
@@ -484,12 +483,15 @@ test('desuscripción global, por Topic y supresión impiden reactivación y corr
   ]) {
     const f = fixture('events', options);
     const response = await (await f.run()).json();
+    assert.deepEqual(response, {
+      status: 'stored',
+      requestId: f.payload.submissionId,
+    });
     assert.equal(
-      response.sync,
+      f.stored()[6],
       options.suppression ? 'suppressed' : 'opted_out',
     );
-    assert.equal(response.subscription, 'not_subscribed');
-    assert.equal(response.email, 'not_sent');
+    assert.equal(f.stored()[7], 'not_sent');
     assert.ok(
       f.calls
         .filter(([host]) => host === 'api.resend.com')
@@ -605,8 +607,8 @@ test('las redirecciones de proveedores no se siguen ni se consideran exitosas', 
     const response = await f.run();
     if (host === 'api.resend.com') {
       const result = await response.json();
-      assert.equal(result.sync, 'sync_error');
-      assert.equal(result.email, 'not_sent');
+      assert.equal(result.status, 'stored');
+      assert.equal(f.stored()[6], 'sync_error');
     } else {
       assert.equal(response.status, 503);
     }
@@ -620,7 +622,8 @@ test('Sheets vuelve a autenticar ante 401 y conserva el UUID si un append queda 
     fields: { consent: false },
     sheetsUnauthorized: true,
   });
-  assert.equal((await (await refresh.run()).json()).email, 'accepted');
+  assert.equal((await (await refresh.run()).json()).status, 'stored');
+  assert.equal(refresh.stored()[12], 'accepted');
   assert.equal(
     refresh.calls.filter(([host]) => host === 'oauth2.googleapis.com').length,
     2,
@@ -629,8 +632,8 @@ test('Sheets vuelve a autenticar ante 401 y conserva el UUID si un append queda 
   assert.equal((await ambiguous.run()).status, 503);
   const result = await (await ambiguous.run()).json();
   assert.equal(result.status, 'stored');
-  assert.equal(result.subscription, 'pending');
-  assert.equal(result.email, 'pending');
+  assert.equal(ambiguous.stored()[6], 'pending');
+  assert.equal(ambiguous.stored()[7], 'pending');
   assert.equal(ambiguous.rows.length, 3);
   assert.ok(ambiguous.calls.every(([host]) => host !== 'api.resend.com'));
 });
@@ -675,8 +678,8 @@ test('fallos de Resend y de actualización posterior mantienen la fila y disting
   const sync = fixture('events', { syncFails: 429 });
   const syncResult = await (await sync.run()).json();
   assert.equal(syncResult.status, 'stored');
-  assert.equal(syncResult.subscription, 'pending');
-  assert.equal(syncResult.email, 'not_sent');
+  assert.equal(sync.stored()[6], 'sync_error');
+  assert.equal(sync.stored()[7], 'not_sent');
   assert.equal(sync.stored()[9], 'resend_http_429');
 
   const email = fixture('academy', {
@@ -685,8 +688,8 @@ test('fallos de Resend y de actualización posterior mantienen la fila y disting
     emailFails: true,
   });
   const emailResult = await (await email.run()).json();
-  assert.equal(emailResult.subscription, 'completed');
-  assert.equal(emailResult.email, 'send_error');
+  assert.equal(emailResult.status, 'stored');
+  assert.equal(email.stored()[8], 'send_error');
   assert.equal(email.stored()[11], 'daily_quota_exceeded');
 
   for (const options of [{ updateFails: true }, { disappear: true }]) {
@@ -696,8 +699,10 @@ test('fallos de Resend y de actualización posterior mantienen la fila y disting
     });
     const result = await (await update.run()).json();
     assert.equal(result.status, 'stored');
-    assert.equal(result.email, 'accepted');
-    assert.equal(result.recorded, false);
+    assert.deepEqual(result, {
+      status: 'stored',
+      requestId: update.payload.submissionId,
+    });
     if (options.disappear)
       assert.ok(update.calls.every(([, , method]) => method !== 'PUT'));
   }
