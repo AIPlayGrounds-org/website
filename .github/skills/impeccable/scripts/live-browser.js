@@ -13538,7 +13538,7 @@ void main() {
         const template = document.createElement('template');
         template.innerHTML = c.html || '';
         for (const element of template.content.querySelectorAll('*')) {
-          if (!/^(div|span|p|section|article|header|footer|h[1-6]|ul|ol|li|strong|em|small|label|button|input|select|option|textarea|a|img|svg|path|circle|rect|line|g)$/i.test(element.localName)) {
+          if (!/^(div|span|p|section|article|header|footer|nav|h[1-6]|ul|ol|li|strong|em|small|label|button|input|select|option|textarea|a|img|svg|path|circle|rect|line|g)$/i.test(element.localName)) {
             element.remove();
             continue;
           }
