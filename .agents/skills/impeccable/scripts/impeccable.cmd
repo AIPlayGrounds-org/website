@@ -37,7 +37,7 @@ goto run
 
 :verify_binary
 if not exist "%~1" exit /b 1
-call :sha256 "%~1" "%TEMP%\impeccable-hash-%RANDOM%%RANDOM%.txt"
+call :sha256 "%~1"
 if not defined actual exit /b 1
 if /I "%actual%"=="%expected%" exit /b 0
 if /I "%actual%"=="%expected_x64%" exit /b 0
@@ -98,7 +98,7 @@ rem Mirrors the sh launcher and fails closed: a freshly downloaded binary
 rem runs only after its hash matches the digest read from engine-checksums.txt.
 rem An empty certutil result refuses the download instead of running an
 rem unverified binary.
-call :sha256 "%part%" "%staging%\hash.txt"
+call :sha256 "%part%"
 call :check_download
 if errorlevel 1 exit /b 127
 if not defined actual goto verify_refuse
@@ -150,17 +150,10 @@ for /f "usebackq tokens=1-3" %%a in ("%manifest%") do if "%%a"=="%version%" if /
 exit /b 0
 
 :sha256
-rem Sets actual to the sha256 of %~1, empty when certutil fails. %~2 is the
-rem scratch file for its output. Check certutil's status before parsing: its
-rem error text on stdout is not a digest.
+rem Read certutil output directly. Only an exact manifest digest is accepted.
 set "actual="
-"%SystemRoot%\System32\certutil.exe" -hashfile "%~1" SHA256 >"%~2" 2>nul
-if errorlevel 1 goto sha256_done
-for /f "usebackq skip=1 delims=" %%h in ("%~2") do if not defined actual set "actual=%%h"
-if not defined actual goto sha256_done
-set "actual=%actual: =%"
-:sha256_done
-del "%~2" >nul 2>nul
+for /f "skip=1 delims=" %%h in ('""%SystemRoot%\System32\certutil.exe" -hashfile "%~1" SHA256 2^>nul"') do if not defined actual set "actual=%%h"
+if defined actual set "actual=%actual: =%"
 exit /b 0
 
 :check_download
