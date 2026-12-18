@@ -118,7 +118,7 @@ exit /b 127
 set "http_status="
 set "effective_url="
 set "download_host="
-"%SystemRoot%\System32\curl.exe" -fsSL --retry 2 -w "%%{http_code} %%{url_effective}" -o "%part%" "%url%" >"%staging%\http.txt" 2>nul
+"%SystemRoot%\System32\curl.exe" -fsSL --connect-timeout 10 --max-time 60 --retry-max-time 120 --max-filesize 134217728 --retry 2 -w "%%{http_code} %%{url_effective}" -o "%part%" "%url%" >"%staging%\http.txt" 2>nul
 set "fetch_result=%errorlevel%"
 for /f "usebackq tokens=1" %%a in ("%staging%\http.txt") do set "http_status=%%a"
 for /f "usebackq tokens=2" %%a in ("%staging%\http.txt") do set "effective_url=%%a"

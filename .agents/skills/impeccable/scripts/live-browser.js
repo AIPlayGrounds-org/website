@@ -10045,8 +10045,6 @@ void main() {
       insertPlaceholder: insertPlaceholderSnapshot || undefined,
       pickedAnchor: pickedAnchorSnapshot || undefined,
       pickedAnchorViewportTop: Number.isFinite(pickedAnchorViewportTop) ? pickedAnchorViewportTop : undefined,
-      pageHash: location.hash || undefined,
-      pageSearch: location.search || undefined,
     });
   }
 
