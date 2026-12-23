@@ -379,3 +379,9 @@ Analytics y métricas del Worker por versión con los controles de API.
 Si aparece una regresión material, restaurar v1.0.4 y comprobar de nuevo
 los contratos y Access antes de publicar el tag. No se requieren cambios
 zonales ni alta de servicios para publicar la alternativa de revalidación.
+
+Durante los siete días posteriores a la publicación, registrar diariamente
+solicitudes a Assets, invocaciones del Worker, CPU, 404/429/5xx y latencia
+de recursos revalidados. Comparar con una semana de v1.0.4 de tráfico
+comparable. Billing Read, entrega de alertas y verificación en vivo de
+UptimeRobot quedan en el seguimiento administrativo.
