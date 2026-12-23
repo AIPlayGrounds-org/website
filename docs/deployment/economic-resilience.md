@@ -191,3 +191,103 @@ muestreo impiden restar estos valores para obtener una cifra facturable o
 atribuir todos los 404 a una causa. El dataset de eventos WAF devolvió una
 restricción de acceso, por lo que no se verificaron sus eventos ni sus
 falsos positivos en esa ventana.
+
+## Verificación acotada de 404 directos
+
+Se conserva la configuración segura de v1.0.5. Las alternativas locales
+se probaron con una copia aislada del artefacto y una marca de invocación
+en el handler. La instrumentación quedó fuera del repositorio y del
+despliegue.
+
+### Transform Rules y fronteras de caché
+
+Free Website admite 10 Transform Rules activas, sin expresiones regulares.
+El entitlement de zona confirmó 10 y el entrypoint de respuesta contiene
+la regla HSTS del apex. El entrypoint de Cache Rules no existe en la zona.
+La referencia de la fase `http_response_headers_transform` enumera
+`http.response.code` para expresiones de valor. La referencia del campo
+condiciona su disponibilidad al producto y plan. El entitlement consultado
+no verifica su aceptación como filtro en este tenant ni su ejecución
+sobre un 404 de Static Assets. El soporte documentado para errores
+generados por Cloudflare tampoco acredita esa combinación concreta.
+
+Una Response Header Transform puede sustituir Cache-Control y añadir
+cabeceras de seguridad en la respuesta enviada al cliente. La documentación
+sitúa la transformación después de la decisión de caché; no cambia el
+almacenamiento interno, tampoco mediante `CDN-Cache-Control`. La regla no
+cambia el routing ni el estado HTTP. Static Assets selecciona los archivos
+del manifiesto de la versión y mantiene su propia caché distribuida. Un
+`HIT` puede corresponder al documento de fallback y no demuestra que se haya
+almacenado el error bajo la URL ausente. Cloudflare también advierte que el
+indicador de caché de Assets puede ser inexacto. Una Cache Rule actúa antes
+y no se ha demostrado que gobierne la caché interna de Static Assets.
+
+Una futura regla en el apex afectaría respuestas de distintas versiones
+servidas por ese host, incluido un rollback. Los aliases de
+`workers.dev` de previews e históricos no son un entorno de prueba de
+una regla de la zona del apex. El filtro de prueba debe acotarse a un
+host de preview autorizado, HTTPS y errores públicos, preservando HSTS
+y excluyendo APIs y todas las rutas protegidas. No se editó ninguna regla.
+
+[Disponibilidad de Transform Rules](https://developers.cloudflare.com/rules/transform/)
+· [Campos de respuesta](https://developers.cloudflare.com/rules/transform/response-header-modification/reference/fields-functions/)
+· [Orden y caché](https://developers.cloudflare.com/rules/transform/response-header-modification/)
+· [Caché de Static Assets](https://developers.cloudflare.com/workers/static-assets/#caching-behavior).
+
+### Resultados del laboratorio
+
+| Alternativa | Evidencia | Decisión |
+| --- | --- | --- |
+| `404-page` y `/_astro/*` immutable | GET/HEAD directo; un miss CSS/JS recibió HTML con caché de un año. | Descartada. |
+| `404-page`, no-store y CSP globales, immutable por archivo | GET/HEAD de misses devolvieron 404 directo con no-store, CSP y nosniff. Un CSS existente con regla exacta conservó immutable. El HTML de inicio mostró directivas de caché combinadas en el ensayo. | Habría 131 reglas con los 102 archivos versionados y las 29 reglas restantes, frente al límite de 100. Una regla con comodín o placeholder también coincide con nombres inexistentes. |
+| Conservar solo un subconjunto de reglas exactas | Caben 71 archivos con el resto de las reglas actuales. Los demás tendrían que revalidar o quedar sin caché de cliente, según la política global. | Cambiaría el contrato de archivos existentes; no se adopta como optimización transparente. |
+| `404-page` con política conservadora y Transform para éxitos | Permitiría estudiar caché larga solo en éxitos, sin depender de corregir posteriormente la caché interna de fallos. | Requiere comprobar el filtro sobre Assets, variantes 304, el orden de headers y la caché en una zona autorizada. |
+
+Con la política global no-store, el 404 directo expuso el ETag del
+documento de fallback. Reenviarlo manualmente al mismo miss dio 304.
+Después de incorporar ese path al manifiesto local y repetir la solicitud
+condicional, devolvió 200 con otro ETag. Esto verifica una transición local.
+Un cliente que respeta no-store no debería reusar el ETag de un error
+almacenado. Un filtro restringido a estado 404 no intercepta el 304 probado.
+
+Perder CSP Report-Only pierde observación, no una política activa de
+bloqueo. El fallback actual carga scripts y estilos del layout compartido.
+Un documento sin scripts ni dependencias externas y con CSP en un
+`meta` podría reducir la superficie, pero una CSP en meta no sustituye
+Report-Only ni todas las directivas de cabecera. Tampoco cambia el
+problema de caché. Se conserva la CSP del documento y las cabeceras base.
+
+Un 405 en un POST público es semánticamente admisible cuando el recurso
+no soporta ese método. Ningún endpoint público de envío fuera de
+`/api` depende del 404 anterior. El 405 de Assets en el laboratorio
+careció de Allow, que RFC 9110 exige, mientras el 405 del formulario
+mantuvo Allow y no-store. No se observó que el cambio afectara el
+contrato de la API, y no se elige el estado por similitud con el anterior.
+[Headers y límites de Static Assets](https://developers.cloudflare.com/workers/static-assets/headers/)
+· [HTTP 405](https://www.rfc-editor.org/rfc/rfc9110.html#name-405-method-not-allowed).
+
+### Prueba remota preparada
+
+1. Usar el mismo Worker con preview aislada y Access de host completo.
+   Confirmar que los tres flags build/runtime son falsos y que la preview
+   no contiene el catálogo, secretos, integraciones ni analítica.
+   En la preview estándar se puede probar Assets. La regla zonal
+   requiere un hostname de preview dentro de una zona autorizada.
+2. Comparar dos deployments de prueba con el mismo manifiesto, primero
+   sin regla y luego con la transformación acotada. Registrar GET y HEAD
+   de HTML existente, GET de CSS con fingerprint, ETag/304, GET/HEAD de
+   páginas y archivos inexistentes (incluido `/_astro/`), consulta y
+   normalización, y un POST vacío a una ruta pública inexistente. Verificar
+   estado, cuerpo, Allow, Cache-Control, CSP, nosniff, XFO y HSTS donde
+   aplique. Verificar 503 de disponibilidad y 404/405 JSON de API, solo
+   mediante GET. Confirmar denegación anónima y ausencia autenticada
+   del catálogo.
+3. Usar una marca temporal positiva del handler en la preview y contrastar
+   el control API con métricas de Assets y cómputo. Probar un miss seguido
+   de la publicación de ese mismo path como fixture inocuo en la preview.
+   Repetir desde el mismo colo con y sin el ETag del fallback. Exigir un 200
+   del nuevo asset con su ETag y sin una respuesta de error obsoleta.
+4. Detener ante immutable en errores, estado incorrecto, pérdida de
+   cabeceras o alteración de Access o API. Restaurar la preview del PR y
+   retirar la regla de prueba en la misma ventana. Hasta que exista esa
+   evidencia, v1.0.5 se publica únicamente con el fallback seguro.
