@@ -1,15 +1,14 @@
 # Historial de cambios
 
-## Sin publicar — propuesta v1.0.4
-
-- El catálogo del Design System se compila y consulta localmente. CI audita su exclusión del artefacto desplegable.
-- Static Assets entrega los archivos públicos existentes. El Worker atiende las APIs y conserva el tratamiento de rutas inexistentes.
-
-
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versiones [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
+
+## [1.0.4] - 2026-12-23
+
+- El catálogo del Design System se compila y consulta localmente. CI audita su exclusión del artefacto desplegable.
+- Static Assets entrega los archivos públicos existentes. El Worker atiende las APIs y conserva el tratamiento de rutas inexistentes.
 
 ## [1.0.3] - 2026-12-18
 
