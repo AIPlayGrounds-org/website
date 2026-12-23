@@ -8,11 +8,13 @@ const description =
 ---
 
 <InteriorLayout title={title} description={description} noindex>
-  <section class="site-container interior-section">
-    <h1>{title}</h1>
-    <p class="mt-4">{description}</p>
-    <div class="interior-actions">
-      <Button href="/">Volver al inicio</Button>
-    </div>
-  </section>
+  <div class="pt-(--site-header-height)">
+    <section class="site-container interior-section">
+      <h1>{title}</h1>
+      <p class="mt-4">{description}</p>
+      <div class="interior-actions">
+        <Button href="/">Volver al inicio</Button>
+      </div>
+    </section>
+  </div>
 </InteriorLayout>
