@@ -4,7 +4,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y versiones [SemVer](https://semver.org/lang/es/).
 
 ## [Sin publicar]
-- Página 404 con el layout del sitio, estado HTTP real y cabeceras conservadas.
+- Entrega directa de 404 desde Static Assets con revalidación, ETag y cabeceras conservadas.
 - Baseline económico y procedimiento para campañas y eventos masivos.
 
 ## [1.0.4] - 2026-12-23

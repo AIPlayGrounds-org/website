@@ -54,9 +54,6 @@ export default {
     for (const [name, value] of Object.entries(baselineSecurityHeaders)) {
       if (!headers.has(name)) headers.set(name, value);
     }
-    if (env.DEPLOYMENT_ENV === 'preview') {
-      headers.set('X-AIPG-Preview-Worker', 'yes');
-    }
     if (env.DEPLOYMENT_ENV === 'preview' || isApi) {
       headers.set('X-Robots-Tag', 'noindex, nofollow');
       headers.set('Cache-Control', 'no-store');

@@ -1,8 +1,9 @@
 # Resiliencia económica de AI PlayGrounds
 
-## Arquitectura y decisión sobre 404
+## Punto de partida y primer candidato 404
 
-Producción parte de v1.0.4. Static Assets resuelve los archivos conocidos y
+Producción parte de v1.0.4. La decisión posterior se registra en
+[404 directos en v1.0.5](#404-directos-en-v105). Static Assets resuelve los archivos conocidos y
 el Worker conserva `/api`, `/api/*` y la respuesta de rutas inexistentes.
 El catálogo permanece local. No se añadieron servicios ni bindings.
 El [baseline anterior](../security/closure.md) conserva los experimentos
@@ -168,7 +169,7 @@ pendiente de una sesión autenticada.
 | Aplicación | Separar rutas dinámicas y fallar con estados explícitos | Formularios con validación, Turnstile, rate limits, timeouts y contratos de integración; CMS con administración aislada |
 | Economía | Medir unidades facturables, proteger límites y ensayar rollback | Alertas y presupuesto por cuenta y producto, controles para eventos según plan; en AI PlayGrounds medir edge y Worker por separado |
 
-## Ventana de publicación
+## Ventana del candidato conservador anterior
 
 Propuesta v1.0.5 para la página 404 segura. Revisar el PR, CI y preview
 protegida con los tres formularios desactivados. Repetir GET/HEAD,
@@ -192,7 +193,7 @@ atribuir todos los 404 a una causa. El dataset de eventos WAF devolvió una
 restricción de acceso, por lo que no se verificaron sus eventos ni sus
 falsos positivos en esa ventana.
 
-## Verificación acotada de 404 directos
+## Exploración anterior con immutable como requisito
 
 Se conserva la configuración segura de v1.0.5. Las alternativas locales
 se probaron con una copia aislada del artefacto y una marca de invocación
@@ -291,3 +292,90 @@ contrato de la API, y no se elige el estado por similitud con el anterior.
    cabeceras o alteración de Access o API. Restaurar la preview del PR y
    retirar la regla de prueba en la misma ventana. Hasta que exista esa
    evidencia, v1.0.5 se publica únicamente con el fallback seguro.
+
+## 404 directos en v1.0.5
+
+La decisión posterior acepta revalidación en los assets con fingerprint para
+evitar ejecución en los misses. Static Assets usa `404-page` y reserva
+Worker-first para `/api` y `/api/*`. La página existente se sirve con estado
+404 en una URL ausente, también cuando se pide como imagen, fuente o script.
+La respuesta es HTML con `nosniff`, por lo que no se interpreta como script
+o CSS. Las solicitudes públicas con método no soportado reciben 405 y
+`Allow: GET, HEAD`. Las APIs mantienen su routing y respuestas propias.
+
+En producción, Static Assets aplica su revalidación por defecto, incluso
+bajo `/_astro/`. Se conservan ETag y fingerprinting. Desaparece el año
+immutable, lo que puede añadir solicitudes condicionales y latencia
+de red tras la primera visita. No se midió latencia bajo tráfico real.
+Las previews mantienen su directiva no-store e indexación deshabilitada.
+HSTS conserva su alcance de zona. El HTML conocido conserva su CSP
+Report-Only con hashes específicos. Dos patrones que excluyen la raíz
+entregan la política del documento de error a las URLs de fallback.
+Las reglas exactas reemplazan esa política para el HTML conocido. Esto
+evita dos políticas a la vez y mantiene el resto de cabeceras base.
+
+La zona Free tiene un entitlement de diez Cache Response Rules y carece de
+entrypoint activo para `http_response_cache_settings`. La documentación
+permite condicionar reglas a `http.response.code`, retirar ETag y cambiar
+directivas antes de caché en respuestas de origen. No establece que esa
+fase alcance las respuestas del router de Static Assets. El host de
+preview en `workers.dev` permite probar el router, pero está fuera de la
+zona del apex. No se aplicó una regla de producción para inferir
+compatibilidad. La estrategia adoptada no depende de esa fase.
+[Cache Response Rules](https://developers.cloudflare.com/cache/how-to/cache-response-rules/)
+· [Campos y acciones](https://developers.cloudflare.com/cache/how-to/cache-response-rules/settings/)
+· [Cabeceras de Static Assets](https://developers.cloudflare.com/workers/static-assets/headers/).
+
+En Wrangler local, un contexto de navegador con caché habilitada cambió
+dos URLs idénticas de 404→200 y 200→404 al actualizar el manifiesto.
+Se conservaron revalidación y ETag, y el recurso publicado recibió un
+ETag distinto al fallback. La página, el sitio y los assets se probaron
+también con GET/HEAD, ETag, query strings y normalización. Las APIs
+codificadas muestreadas redirigieron a su ruta normalizada y conservaron
+el contrato JSON en el destino.
+
+### Perfiles para el futuro template
+
+| Perfil | Predeterminado | Condición para ampliar |
+| --- | --- | --- |
+| Landing estática | HTML generado, CDN, 404 reales de entrega directa, fingerprint, caché diferenciada, HTTPS/WAF y métricas de disponibilidad | Optimizar TTL largos cuando los errores estén aislados de esa política |
+| Landing con formularios y API | Lo anterior, con ejecución reservada a rutas dinámicas, validación, rate limiting, límites de proveedor y métricas separadas | Añadir cómputo para un contrato funcional explícito y medible |
+| Aplicación dinámica | Inventariar datos públicos y privados, aislar rutas de cómputo, conservar páginas y archivos estáticos cuando sea posible | Elegir caché y cómputo según autenticación, invalidación y presupuesto |
+
+Estos perfiles son independientes del framework y del proveedor. En
+AI PlayGrounds se aplican Astro y Cloudflare como implementación. Evitar
+caché negativa prolongada, distinguir navegador de CDN y ensayar
+transiciones de versión incluso cuando la URL tenga fingerprint.
+
+### Evidencia de edge y publicación
+
+En la preview protegida, el mismo documento de Orca hizo fetch con la
+caché normal habilitada, sin recargar ni variar las dos URLs. Cloudflare
+confirmó el cambio de `993502b6-bea1-4e5e-bf3d-47d0b2470237` a
+`13dcf0e5-f2a1-4488-ad8a-5fe8898820db`. El colo observado fue MIA.
+
+| Ruta de prueba | Build A | Build B |
+| --- | --- | --- |
+| `/_astro/transition-in.Abcdef12.js` | 404, HIT de Assets, sin ETag | 200, MISS, cuerpo esperado y ETag nuevo |
+| `/_astro/transition-out.Bcdef234.js` | 200, ETag del archivo | 404, HIT de Assets, sin ETag |
+| `/api/transition-probe` | 404 JSON, marca del Worker | 404 JSON, marca del Worker |
+
+Ambos assets carecieron de la marca temporal de invocación y devolvieron
+no-store en preview. Los HIT del router no retuvieron una respuesta
+obsoleta para ninguno de los paths. El conjunto adicional de 22 controles
+pasó y el SVG existente devolvió 304 con su ETag. Access negó solicitudes
+anónimas; se confirmó de nuevo que protege el apex histórico y los aliases
+muestreados. La transición de producción con revalidación se probó
+localmente; la de edge se probó con no-store de preview. La instrumentación
+y los archivos de prueba se retiran del candidato final.
+
+En la ventana autorizada, registrar primero la versión activa de v1.0.4
+`d72fc822-e0b0-45dc-b06f-605879f8217f`. Integrar por PR, comprobar
+Workers Builds y verificar en el apex que tanto el asset vigente como
+el miss bajo `/_astro/` revalidan y que ningún error tiene immutable.
+Revisar 404/405, Allow, 304 del asset vigente, CSP sin duplicados, HSTS,
+APIs, ausencia del catálogo y Access histórico. Contrastar Assets
+Analytics y métricas del Worker por versión con los controles de API.
+Si aparece una regresión material, restaurar v1.0.4 y comprobar de nuevo
+los contratos y Access antes de publicar el tag. No se requieren cambios
+zonales ni alta de servicios para publicar la alternativa de revalidación.
