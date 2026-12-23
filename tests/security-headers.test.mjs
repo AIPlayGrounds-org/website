@@ -47,7 +47,9 @@ test('generated headers preserve canonical and direct HTML policies and reject u
       }),
   );
   assert.deepEqual(rules.get('/'), rules.get('/index.html'));
-  for (const path of ['/', '/index.html', '/404.html']) {
+  assert.deepEqual(rules.get('/404/'), rules.get('/404.html'));
+  assert.ok(rules.get('/404/').includes('  Cache-Control: no-store'));
+  for (const path of ['/', '/index.html', '/404.html', '/404/']) {
     assert.equal(
       rules
         .get(path)

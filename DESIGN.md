@@ -180,3 +180,9 @@ El historial funciona como índice editorial: fecha lateral, separadores finos, 
 - **Do** actualizar la galería al cambiar una variante. Consulta [AGENTS.md](AGENTS.md), la [consolidación del sistema](docs/implementation/design-system-consolidation.md) y el [registro de migración](docs/implementation/design-system-migration.md).
 - **Don't** extender los paisajes de Inicio a todo el catálogo por defecto ni confundir una ilustración con el logotipo.
 - **Don't** convertir ejemplos, capturas históricas o variantes de exploración en reglas del sistema.
+
+### Página no encontrada
+
+La navegación a una ruta pública inexistente reutiliza `InteriorLayout` y
+el botón de enlace a Inicio. El documento se genera en build y el runtime
+conserva el estado HTTP 404 y las cabeceras del documento.

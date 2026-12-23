@@ -115,9 +115,14 @@ export async function buildHeaders(root = 'dist', { preview = false } = {}) {
     const html = await readFile(join(root, file), 'utf8');
     const fields = {
       'Content-Security-Policy-Report-Only': policyForHtml(html),
-      ...(preview ? {} : { 'Cache-Control': revalidate }),
+      ...(preview
+        ? {}
+        : file === '404.html'
+          ? { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' }
+          : { 'Cache-Control': revalidate }),
     };
     add('/' + file, fields);
+    if (file === '404.html') add('/404/', fields);
     if (file.endsWith('index.html'))
       add('/' + file.slice(0, -'index.html'.length), fields);
   }

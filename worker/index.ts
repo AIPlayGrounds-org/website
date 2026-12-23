@@ -28,7 +28,21 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     );
   }
 
-  return env.ASSETS.fetch(request);
+  const response = await env.ASSETS.fetch(request);
+  if (
+    response.status !== 404 ||
+    request.headers.get('Sec-Fetch-Mode') !== 'navigate' ||
+    (request.method !== 'GET' && request.method !== 'HEAD')
+  ) {
+    return response;
+  }
+
+  // Fetch the generated document by its own path so its CSP hashes apply.
+  const page = await env.ASSETS.fetch(
+    new Request(new URL('/404/', request.url), { method: request.method }),
+  );
+  if (!page.ok) return response;
+  return new Response(page.body, { status: 404, headers: page.headers });
 }
 
 export default {

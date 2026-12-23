@@ -10,7 +10,7 @@ export default defineConfig({
   integrations: [
     sitemap({
       filter: (page) =>
-        !/^\/(?:design-system|inicio-atlas)(?:\/|$)/.test(
+        !/^\/(?:design-system|inicio-atlas|404(?:\.html)?)(?:\/|$)/.test(
           new URL(page).pathname,
         ),
     }),

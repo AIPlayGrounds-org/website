@@ -6,13 +6,15 @@ import '../styles/interior.css';
 interface Props {
   title: string;
   description: string;
+  noindex?: boolean;
 }
-const { title, description } = Astro.props;
+const { title, description, noindex } = Astro.props;
 ---
 
 <BaseLayout
   title={title}
   description={description}
+  noindex={noindex}
   bodyClass="interior"
   editorial
 >
