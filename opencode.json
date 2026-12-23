@@ -1,0 +1,10 @@
+{
+  "mcp": {
+    "servers": {
+      "uptimerobot": {
+        "type": "remote",
+        "url": "https://mcp.uptimerobot.com/mcp"
+      }
+    }
+  }
+}
