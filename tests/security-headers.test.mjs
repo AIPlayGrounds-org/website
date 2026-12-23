@@ -50,9 +50,10 @@ test('generated headers preserve canonical and direct HTML policies and reject u
   assert.ok(rules.get('/*').includes('  Allow: GET, HEAD'));
   assert.ok(rules.get('/').includes('  ! Content-Security-Policy-Report-Only'));
   assert.match(
-    rules.get('/*').join('\n'),
+    rules.get('/:segment').join('\n'),
     /Content-Security-Policy-Report-Only:/,
   );
+  assert.deepEqual(rules.get('/:segment'), rules.get('/:segment/*'));
   assert.equal(rules.has('/_astro/*'), false);
   assert.equal(rules.has('/404.html'), false);
   assert.doesNotMatch(output, /immutable|Content-Security-Policy:/);

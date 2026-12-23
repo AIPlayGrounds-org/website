@@ -104,8 +104,6 @@ export async function buildHeaders(root = 'dist', { preview = false } = {}) {
   add('/*', {
     ...baselineSecurityHeaders,
     Allow: 'GET, HEAD',
-    // Headers match the requested URL, so a miss needs the fallback policy.
-    [csp]: policyForHtml(fallback),
     ...(preview
       ? {
           'Cache-Control': 'no-store',
@@ -114,9 +112,16 @@ export async function buildHeaders(root = 'dist', { preview = false } = {}) {
       : {}),
   });
 
+  // Match non-root URLs only. The exact root rule sorts before any splat.
+  const fallbackPolicy = { [csp]: policyForHtml(fallback) };
+  add('/:segment', fallbackPolicy);
+  add('/:segment/*', fallbackPolicy);
+
   // Static Assets defaults to revalidation, including on misses under /_astro/.
   for (const file of await documents(root)) {
     if (file === '404.html') continue;
+    if (!/^[a-z]/.test(file))
+      throw new Error('HTML path must sort after the fallback CSP: ' + file);
     const html = await readFile(join(root, file), 'utf8');
     const fields = { [csp]: policyForHtml(html) };
     add('/' + file, fields, [csp]);
