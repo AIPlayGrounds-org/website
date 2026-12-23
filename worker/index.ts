@@ -28,21 +28,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     );
   }
 
-  const response = await env.ASSETS.fetch(request);
-  if (
-    response.status !== 404 ||
-    request.headers.get('Sec-Fetch-Mode') !== 'navigate' ||
-    (request.method !== 'GET' && request.method !== 'HEAD')
-  ) {
-    return response;
-  }
-
-  // Fetch the generated document by its own path so its CSP hashes apply.
-  const page = await env.ASSETS.fetch(
-    new Request(new URL('/404/', request.url), { method: request.method }),
-  );
-  if (!page.ok) return response;
-  return new Response(page.body, { status: 404, headers: page.headers });
+  return env.ASSETS.fetch(request);
 }
 
 export default {
@@ -67,6 +53,9 @@ export default {
     const headers = new Headers(response.headers);
     for (const [name, value] of Object.entries(baselineSecurityHeaders)) {
       if (!headers.has(name)) headers.set(name, value);
+    }
+    if (env.DEPLOYMENT_ENV === 'preview') {
+      headers.set('X-AIPG-Preview-Worker', 'yes');
     }
     if (env.DEPLOYMENT_ENV === 'preview' || isApi) {
       headers.set('X-Robots-Tag', 'noindex, nofollow');
