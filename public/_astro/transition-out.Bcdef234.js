@@ -1,1 +1,0 @@
-/* Preview transition fixture A */
