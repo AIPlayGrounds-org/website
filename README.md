@@ -17,7 +17,7 @@ npm run ci:check
 
 Astro sirve el sitio en `http://localhost:4321/`. Para probar también la API localmente, ejecuta `npm run build` y `npm run dev:worker -- --ip 127.0.0.1`. No configures recursos de producción para pruebas locales: Wrangler puede efectuar llamadas reales si se habilitan los formularios.
 
-El catálogo interno está disponible en [`/design-system/`](http://localhost:4321/design-system/) durante `astro dev`, sin autenticación. [El catálogo online](https://aiplaygrounds.org/design-system/) y su equivalente en cada preview requieren [Cloudflare Access](docs/deployment/access.md). Incluye tokens efectivos, ejemplos de componentes Astro, controles de preview y código copiable.
+El catálogo interno está disponible en [`/design-system/`](http://localhost:4321/design-system/) con `npm run dev`. Incluye tokens, ejemplos Astro y código copiable. `npm run build:catalog` lo compila en `.wrangler/catalog`; `npm run build` genera el website desplegable en `dist`. Las previews remotas muestran el website bajo [Cloudflare Access](docs/deployment/access.md).
 
 Workers Builds genera previews privadas para ramas de trabajo. Solicita acceso
 al administrador: se utiliza Cloudflare Access con One-Time PIN por correo.

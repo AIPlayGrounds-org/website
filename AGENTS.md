@@ -15,9 +15,9 @@ y Resend de producción previa autorización expresa del administrador,
 utilizando datos propios de prueba y sin afectar registros preexistentes.
 Las previews de Workers usan Access y configuración aislada: no agregues
 secretos, bindings productivos ni analítica; los tres formularios permanecen
-deshabilitados en build y runtime. El build incorpora el catálogo bajo
-`/design-system/`; sus recursos exclusivos deben permanecer en ese prefijo
-protegido y no aparecer en el sitemap ni en la navegación pública.
+deshabilitados en build y runtime. El catálogo se ejecuta localmente y su
+build separado queda fuera de `dist`. La auditoría de salida impide su
+inclusión en el despliegue.
 Consulta [contribución](CONTRIBUTING.md) y
 [deployment](docs/deployment/README.md), incluido su estado real.
 
@@ -55,7 +55,7 @@ creatividad, accesibilidad y rendimiento.
 - Anime.js v4 es el motor de movimiento avanzado: entradas coordinadas, scroll, timelines, stagger, SVG, tipografía, layout, físicas e interacciones complejas. Prioriza `waapi.animate()` cuando baste; utiliza el motor JS cuando haga falta. No uses APIs v3, motores propios ni otras librerías sin aprobación explícita.
 - Mantén hover, foco, presión, deshabilitado, color, bordes, iconos y cargas simples en CSS, Tailwind o daisyUI. Parte de los Motion Tokens; no dupliques presets.
 - Carga los módulos por componente en el navegador, limita sus objetivos y revierte efectos, listeners y observadores al desmontar. Comprueba reduced motion, foco, estado estático sin JS y rendimiento móvil.
-- Documenta los patrones reutilizables y sus demos en el catálogo. Una composición singular puede definir su movimiento local sin duplicar el ciclo de vida compartido; las demos experimentales solo se sirven en el catálogo protegido y en Astro local.
+- Documenta los patrones reutilizables y sus demos en el catálogo. Una composición singular puede definir su movimiento local sin duplicar el ciclo de vida compartido; las demos experimentales solo se sirven en el catálogo local.
 - Mantén estable el contenido que ya está en pantalla. Usa una secuencia por grupo relacionado, limita el escalonado y finaliza el efecto si el usuario pasa de largo o le da foco. Valida el progreso del efecto y su interrupción, además de comparar capturas finales.
 - Las composiciones aprobadas se declaran con `data-scene` y se documentan en [Motion System](docs/implementation/motion-system.md). Usa `data-scene-group` solo para superficies que entran juntas. Las iniciativas comparten `InitiativeArt` entre Inicio y Empresas: Progressive Construction y Active Trace recorren la misma ruta de señal. No apliques un reveal anterior sobre una secuencia aprobada.
 - Revisa los diagnósticos de `scripts/check-design-system.mjs`. Resuelve los valores recurrentes en su capa; documenta las excepciones en lugar de generalizarlas.

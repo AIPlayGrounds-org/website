@@ -91,7 +91,7 @@ El sitio se lee como una publicación clara, cálida y modular. En Inicio, el pa
 - Composición editorial; módulos donde el contenido se puede comparar o agrupar.
 - Componentes sobrios y legibles; la ilustración expresa el carácter donde ya forma parte del sitio.
 
-El catálogo de desarrollo `/design-system/` documenta los componentes y muestra los tokens efectivos. Los ejemplos usan los mismos componentes Astro que el sitio. Las exploraciones históricas permanecen como referencias de composición.
+El catálogo local `/design-system/` (`npm run dev`) documenta los componentes y muestra los tokens efectivos. Los ejemplos usan los mismos componentes Astro que el sitio. Las exploraciones históricas permanecen como referencias de composición.
 
 ## Colors
 

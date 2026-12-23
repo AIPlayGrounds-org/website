@@ -19,7 +19,7 @@ const challenge = 'https://challenges.cloudflare.com';
 const hash = (text) =>
   "'sha256-" + createHash('sha256').update(text).digest('base64') + "'";
 
-export function policyForHtml(html, catalog) {
+export function policyForHtml(html) {
   const scripts = new Set();
   const styles = new Set();
   const attributes = new Set();
@@ -45,28 +45,22 @@ export function policyForHtml(html, catalog) {
       [
         ...scripts,
         challenge,
-        ...(catalog
-          ? []
-          : [
-              ga[0],
-              'https://www.clarity.ms',
-              'https://static.cloudflareinsights.com',
-            ]),
+        ga[0],
+        'https://www.clarity.ms',
+        'https://static.cloudflareinsights.com',
       ].join(' '),
     ["style-src 'self'", ...styles].join(' '),
-    // The protected catalogue demonstrates hundreds of inline style values.
-    // Keep the exception local to style attributes and the catalogue document.
     'style-src-attr ' +
-      (catalog
-        ? "'unsafe-inline'"
-        : attributes.size
-          ? ["'unsafe-hashes'", ...attributes].join(' ')
-          : "'none'"),
-    ["img-src 'self' data:", ...(catalog ? [] : [...ga, ...clarity])].join(' '),
+      (attributes.size
+        ? ["'unsafe-hashes'", ...attributes].join(' ')
+        : "'none'"),
+    ["img-src 'self' data:", ...ga, ...clarity].join(' '),
     [
       "connect-src 'self'",
       challenge,
-      ...(catalog ? [] : [...ga, ...clarity, 'https://cloudflareinsights.com']),
+      ...ga,
+      ...clarity,
+      'https://cloudflareinsights.com',
     ].join(' '),
     'frame-src ' + challenge,
   ].join('; ');
@@ -83,7 +77,7 @@ async function documents(root, dir = '') {
   return files.sort();
 }
 
-export async function buildHeaders(root = 'dist') {
+export async function buildHeaders(root = 'dist', { preview = false } = {}) {
   const assets = await readdir(join(root, '_astro'), { withFileTypes: true });
   // This prefix is immutable only while Astro emits fingerprinted files there.
   for (const asset of assets) {
@@ -106,15 +100,22 @@ export async function buildHeaders(root = 'dist') {
       throw new Error('Static Assets header rule exceeds 2,000 bytes: ' + path);
     rules.push(lines.join('\n'));
   };
-  add('/*', baselineSecurityHeaders);
-  add('/_astro/*', { 'Cache-Control': immutable });
+  add('/*', {
+    ...baselineSecurityHeaders,
+    ...(preview
+      ? {
+          'Cache-Control': 'no-store',
+          'X-Robots-Tag': 'noindex, nofollow',
+        }
+      : {}),
+  });
+  if (!preview) add('/_astro/*', { 'Cache-Control': immutable });
 
   for (const file of await documents(root)) {
-    const catalog = file.startsWith('design-system/');
     const html = await readFile(join(root, file), 'utf8');
     const fields = {
-      'Content-Security-Policy-Report-Only': policyForHtml(html, catalog),
-      'Cache-Control': catalog ? 'private, no-store' : revalidate,
+      'Content-Security-Policy-Report-Only': policyForHtml(html),
+      ...(preview ? {} : { 'Cache-Control': revalidate }),
     };
     add('/' + file, fields);
     if (file.endsWith('index.html'))
@@ -129,4 +130,8 @@ if (
   process.argv[1] &&
   import.meta.url === new URL(process.argv[1], 'file:').href
 )
-  await buildHeaders();
+  await buildHeaders('dist', {
+    preview:
+      process.env.WORKERS_CI === '1' &&
+      process.env.WORKERS_CI_BRANCH !== 'main',
+  });

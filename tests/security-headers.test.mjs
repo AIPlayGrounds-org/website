@@ -21,7 +21,6 @@ test('CSP hashes inline executable content and decoded style attributes', () => 
       '</script><style>' +
       style +
       '</style><main style="--fixture: &quot;example&quot;"></main>',
-    false,
   );
   for (const value of [script, style, inlineStyle])
     assert.ok(policy.includes("'" + digest(value) + "'"));
@@ -29,29 +28,13 @@ test('CSP hashes inline executable content and decoded style attributes', () => 
   assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval|nonce-/);
 });
 
-test('catalogue style exception excludes script and analytics', () => {
-  const policy = policyForHtml('<main></main>', true);
-  assert.ok(policy.includes("style-src-attr 'unsafe-inline'"));
-  assert.doesNotMatch(
-    policy,
-    /googletagmanager|clarity\.ms|cloudflareinsights/,
-  );
-  assert.doesNotMatch(policy, /script-src[^;]*unsafe-inline/);
-});
-
 test('generated headers preserve canonical and direct HTML policies and reject unsafe immutable assets', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'security-headers-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   await mkdir(join(root, '_astro'));
-  await mkdir(join(root, 'design-system'));
   await writeFile(join(root, '_astro', 'page.Abc12345.js'), '');
   await writeFile(join(root, 'index.html'), '<main>Public</main>');
   await writeFile(join(root, '404.html'), '<main>Missing</main>');
-  await writeFile(
-    join(root, 'design-system', 'index.html'),
-    '<main>Catalogue</main>',
-  );
-
   await buildHeaders(root);
   const output = await readFile(join(root, '_headers'), 'utf8');
   const rules = new Map(
@@ -64,17 +47,7 @@ test('generated headers preserve canonical and direct HTML policies and reject u
       }),
   );
   assert.deepEqual(rules.get('/'), rules.get('/index.html'));
-  assert.deepEqual(
-    rules.get('/design-system/'),
-    rules.get('/design-system/index.html'),
-  );
-  for (const path of [
-    '/',
-    '/index.html',
-    '/404.html',
-    '/design-system/',
-    '/design-system/index.html',
-  ]) {
+  for (const path of ['/', '/index.html', '/404.html']) {
     assert.equal(
       rules
         .get(path)
@@ -88,10 +61,16 @@ test('generated headers preserve canonical and direct HTML policies and reject u
       /immutable|Content-Security-Policy:/,
     );
   }
-  assert.ok(
-    rules.get('/design-system/').includes('  Cache-Control: private, no-store'),
-  );
   assert.match(rules.get('/_astro/*').join('\n'), /immutable/);
+
+  await buildHeaders(root, { preview: true });
+  const preview = await readFile(join(root, '_headers'), 'utf8');
+  assert.match(
+    preview,
+    /^\/\*\n(?: {2}[^\n]+\n)* {2}Cache-Control: no-store\n {2}X-Robots-Tag: noindex, nofollow$/m,
+  );
+  assert.doesNotMatch(preview, /immutable|must-revalidate/);
+  assert.match(preview, /Content-Security-Policy-Report-Only:/);
 
   await writeFile(join(root, '_astro', 'unversioned.js'), '');
   await assert.rejects(
