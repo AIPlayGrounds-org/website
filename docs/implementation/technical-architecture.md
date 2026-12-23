@@ -383,7 +383,7 @@ Empresas publica solo el evento DOM `site:analytics` con `cta_click`, `form_star
 
 ### 11.1 Configuración y builds
 
-P02: Astro estático raíz y Worker §4.3, assets desde dist, binding `ASSETS`, `run_worker_first` limitado a `/api/*`; resto asset-first. Cloudflare también invoca el Worker si no encuentra asset: este delega rutas no API al binding, que devuelve 404, sin SPA. `html_handling: force-trailing-slash` y `not_found_handling: none`; `/api/contact` no redirige. Seguridad estática en `_headers` queda para P03/P13; respuestas del Worker fijan sus propios headers. No middleware Worker para cada página existente.
+P02: Astro estático raíz y Worker §4.3, assets desde dist, binding `ASSETS`, `run_worker_first` limitado a `/api` y `/api/*`; resto asset-first. Cloudflare también invoca el Worker si no encuentra asset: este delega rutas no API al binding, que devuelve 404, sin SPA. `html_handling: force-trailing-slash` y `not_found_handling: none`; `/api/contact` no redirige. Seguridad estática en `_headers` queda para P03/P13; respuestas del Worker fijan sus propios headers. No middleware Worker para cada página existente.
 
 Fecha inicial de compatibilidad al implementar = fecha real de ese setup, no copiar fechas futuras de ejemplos; registrar y avanzar solo con tests. Sin `nodejs_compat` en runtime fetch nativo salvo necesidad probada. CDN assets normal, sin activar Workers Caching adicional (T3 advierte coste distinto). Hash assets con cache immutable, HTML revalidable y sin cache prolongada que impida rollback; API `Cache-Control: no-store`. Verificar headers reales en preview, no presumir que un archivo de config los aplicó.
 

@@ -32,10 +32,9 @@ de build o aparecen nombres de credenciales o analítica prohibidos. No sustituy
 la revisión de los bindings y secretos de Previews Base. Nunca asumas que un
 dry-run confirma el estado remoto.
 
-`ACCESS_DESIGN_SYSTEM_AUD` identifica la aplicación Access correspondiente;
-no es un secreto. El issuer está fijado a
-`https://rapid-boat-4149.cloudflareaccess.com` en `worker/access.ts`. El Worker
-deniega si falta la audiencia o el JWT no es válido.
+Las versiones históricas que sirven el catálogo requieren
+`ACCESS_DESIGN_SYSTEM_AUD`. Conserva el ajuste remoto durante la ventana
+de rollback. Las previews del sitio mantienen Access a nivel de plataforma.
 
 ## Analítica opcional
 

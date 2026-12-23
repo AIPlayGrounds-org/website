@@ -78,17 +78,14 @@ test('sitio rechaza fichas, enlaces y registros de demostración', () => {
   }
 });
 
-test('el catálogo y su código solo se admiten bajo la ruta privada', () => {
+test('el catálogo se rechaza en el prefijo anterior y en rutas públicas', () => {
   const dir = mkdtempSync(join(tmpdir(), 'aip-catalog-'));
   try {
-    mkdirSync(join(dir, 'design-system/_astro'), { recursive: true });
+    mkdirSync(join(dir, 'design-system'));
     const gallery = '<main data-gallery-component="Button"></main>';
     writeFileSync(join(dir, 'design-system/index.html'), gallery);
-    writeFileSync(
-      join(dir, 'design-system/_astro/gallery.js'),
-      'const key = "data-variant-key";',
-    );
-    assert.equal(inspect(dir, 'site'), 2);
+    assert.throws(() => inspect(dir, 'site'), /Ruta no permitida/);
+    rmSync(join(dir, 'design-system'), { recursive: true });
     writeFileSync(join(dir, 'index.html'), gallery);
     assert.throws(() => inspect(dir, 'site'), /Catálogo interno/);
     rmSync(join(dir, 'index.html'));

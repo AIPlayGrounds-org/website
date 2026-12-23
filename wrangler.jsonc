@@ -27,7 +27,6 @@
     "FORMS_EVENTS_ENABLED": "true",
     "FORMS_POLICY_VERSION": "1.0",
     "FORMS_PRIVACY_URL": "/privacidad/",
-    "ACCESS_DESIGN_SYSTEM_AUD": "81591dabeb6a11e58e8d279ca512683136b6e5124d8860a79b1540c7aeb6226a",
   },
   "previews": {
     "vars": {
@@ -35,7 +34,6 @@
       "FORMS_ACADEMY_ENABLED": "false",
       "FORMS_EVENTS_ENABLED": "false",
       "DEPLOYMENT_ENV": "preview",
-      "ACCESS_DESIGN_SYSTEM_AUD": "4e0c230c5fcdf5eca9454dd9ec4982743fce84fb496cb40dd60862ac9339d9b8",
     },
   },
   "ratelimits": [
@@ -53,7 +51,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": true,
+    "run_worker_first": ["/api", "/api/*"],
     "html_handling": "force-trailing-slash",
     "not_found_handling": "none",
   },

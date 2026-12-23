@@ -1,4 +1,3 @@
-import { cp } from 'node:fs/promises';
 import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -12,7 +11,7 @@ export default defineConfig({
   vite: { plugins: [tailwindcss()] },
   integrations: [
     {
-      name: 'private-design-system',
+      name: 'local-design-system',
       hooks: {
         'astro:config:setup': ({ injectRoute }) => {
           injectRoute({
@@ -22,18 +21,6 @@ export default defineConfig({
               import.meta.url,
             ),
           });
-        },
-        'astro:build:done': async ({ dir }) => {
-          // Only the protected subtree can enter the deployment.
-          await cp(
-            new URL('design-system/', dir),
-            new URL('./dist/design-system/', import.meta.url),
-            {
-              recursive: true,
-              force: false,
-              errorOnExist: true,
-            },
-          );
         },
       },
     },

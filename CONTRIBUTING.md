@@ -33,5 +33,6 @@ Consulta el [estado de deployment](docs/deployment/README.md) antes de operar
 Cloudflare: Workers Builds despliega `main` y genera previews de ramas con
 Access. Solicita al administrador que añada tu correo al grupo de desarrolladores;
 recibirás un One-Time PIN. Nunca pruebes envíos reales desde una preview.
-Puedes revisar el catálogo estático en `/design-system/` de la preview o
-editarlo sin autenticación con `npm run dev`.
+Consulta el catálogo en `/design-system/` con `npm run dev`. El build
+independiente `npm run build:catalog` forma parte de CI y queda fuera del
+directorio desplegable.

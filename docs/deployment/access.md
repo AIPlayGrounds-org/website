@@ -7,22 +7,20 @@ Developers**, inicialmente limitado a `edhutech@proton.me`. No hay bypass
 público. Las previews automáticas están habilitadas mediante Workers Builds
 con la aplicación Access específica del Worker.
 
-El catálogo online está en <https://aiplaygrounds.org/design-system/> y en
-`/design-system/` en cada preview. El build aislado de Astro incorpora solo
-`dist/design-system/` al deployment del sitio. Su HTML y sus módulos, estilos
-e imágenes generados quedan bajo ese prefijo. Los recursos públicos compartidos
-conservan sus URLs existentes. El catálogo no aparece en el sitemap ni en la
-navegación pública y se entrega con `noindex, nofollow` y `private, no-store`.
+Desde v1.0.3 y versiones anteriores que contienen el catálogo, Access
+protege sus URLs y el Worker valida el JWT antes de entregar los archivos.
+El nuevo build excluye el catálogo y el Worker actual prescinde de ese
+validador. Conserva ambas aplicaciones Access para las previews activas y
+para el rollback de versiones anteriores.
 
 Para agregar o retirar desarrolladores, edita los correos explícitos del grupo
 en Zero Trust > Access > Access Groups. No es necesario cambiar el código.
 Solicita acceso a la persona administradora y nunca compartas códigos o tokens.
 
-El Worker valida firma, issuer, audience y expiración del JWT antes de entregar
-los assets protegidos y deniega si falta la configuración. Para verificar un
-cambio, abre la preview con y sin sesión y comprueba también el HTML directo y
-los assets. En la sesión autenticada, consulta los tres endpoints de
-disponibilidad y verifica HTTP 503 sin enviar formularios.
+En una preview nueva, verifica la denegación anónima del sitio y sus assets.
+Tras autenticarte, comprueba que no se entrega el catálogo, que los tres
+endpoints de disponibilidad responden 503 y que el sitio muestra los
+formularios deshabilitados.
 
 El acceso local sigue funcionando en `http://localhost:4321/design-system/`.
 La recuperación administrativa se realiza desde el dashboard
