@@ -2,6 +2,7 @@
 
 Consulta [monitorización y alertas](monitoring.md) para disponibilidad,
 observabilidad, cuotas y respuesta a incidentes.
+El [baseline económico](economic-resilience.md) documenta los 404, cuotas y campañas.
 Consulta [seguridad E1](../security/e1.md) para la redirección del dominio y
 la validación de la cadena de suministro.
 

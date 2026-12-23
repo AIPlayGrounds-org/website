@@ -47,21 +47,16 @@ test('generated headers preserve canonical and direct HTML policies and reject u
       }),
   );
   assert.deepEqual(rules.get('/'), rules.get('/index.html'));
-  for (const path of ['/', '/index.html', '/404.html']) {
-    assert.equal(
-      rules
-        .get(path)
-        .filter((header) =>
-          header.includes('Content-Security-Policy-Report-Only:'),
-        ).length,
-      1,
-    );
-    assert.doesNotMatch(
-      rules.get(path).join('\n'),
-      /immutable|Content-Security-Policy:/,
-    );
-  }
-  assert.match(rules.get('/_astro/*').join('\n'), /immutable/);
+  assert.ok(rules.get('/*').includes('  Allow: GET, HEAD'));
+  assert.ok(rules.get('/').includes('  ! Content-Security-Policy-Report-Only'));
+  assert.match(
+    rules.get('/:segment').join('\n'),
+    /Content-Security-Policy-Report-Only:/,
+  );
+  assert.deepEqual(rules.get('/:segment'), rules.get('/:segment/*'));
+  assert.equal(rules.has('/_astro/*'), false);
+  assert.equal(rules.has('/404.html'), false);
+  assert.doesNotMatch(output, /immutable|Content-Security-Policy:/);
 
   await buildHeaders(root, { preview: true });
   const preview = await readFile(join(root, '_headers'), 'utf8');

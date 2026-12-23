@@ -1,0 +1,20 @@
+---
+import InteriorLayout from '../layouts/InteriorLayout.astro';
+import Button from '../components/ui/Button.astro';
+
+const title = 'Página no encontrada';
+const description =
+  'La dirección que abriste ya no está disponible o puede estar incompleta.';
+---
+
+<InteriorLayout title={title} description={description} noindex>
+  <div class="pt-(--site-header-height)">
+    <section class="site-container interior-section">
+      <h1>{title}</h1>
+      <p class="mt-4">{description}</p>
+      <div class="interior-actions">
+        <Button href="/">Volver al inicio</Button>
+      </div>
+    </section>
+  </div>
+</InteriorLayout>

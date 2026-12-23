@@ -151,6 +151,7 @@ export function inspect(root, kind = root === 'dist' ? 'site' : 'bundle') {
           name === 'logo-ai-playgrounds-email.png' ||
           name === '_headers' ||
           name === 'robots.txt' ||
+          name === '404.html' ||
           /^sitemap-(?:index|\d+)\.xml$/.test(name) ||
           name === 'privacidad/index.html' ||
           /^(?:(?:index|(?:empresas|comunidad|formacion|ai-labs|investigacion|equipo)\/index)\.html|verticals\/(?:foundations|software|science|finance)\.svg|_astro\/[a-zA-Z0-9._-]+\.(?:css|js)|_astro\/(?:hero-laguna|inicio-hero-v2|inicio-hero-lago|ai-foundations|ai-for-software|ai-for-science|ai-for-finance|cta-plazoleta|footer-lomas|empresa-hero-v5|empresa-colaboracion-puente-v2|empresa-colaboracion-andenes-v2|Patio andino entre flores y piedra|academy-(?:hero-v2|software-with-ai|ai-engineering|team-training|waitlist-cta))\.[a-zA-Z0-9_-]+_[a-zA-Z0-9_-]+\.webp|_astro\/(?:space-grotesk-latin|inter-tight-latin|geist-mono-latin)\.[a-zA-Z0-9_-]+\.woff2)$/.test(
